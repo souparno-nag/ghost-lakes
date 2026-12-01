@@ -165,11 +165,11 @@ export interface OldMapOverlay {
 
 ### 8.2 Tracing procedure (manual, in QGIS)
 
-1. Load the old map JPG in QGIS Georeferencer. Add control points at grid intersections / known landmarks (≥6, spread across the image). Use a **Helmert** (or linear) transform so the image stays a quadrilateral for the MapLibre overlay. Target CRS: EPSG:4326.
+1. Load the old map JPG in QGIS Georeferencer. Add control points at grid intersections / known landmarks (≥6, spread across the image). Use a **Helmert** (or linear) transform so the image stays a quadrilateral for the MapLibre overlay. Target CRS: EPSG:4326. Tick **"Create world file only (linear transforms)"** so the original JPG stays untouched and QGIS writes a world file (`.jgw`) next to it.
 2. Record the residual error (RMS, metres) for the attribution page.
-3. Create a polygon layer `lakes_<mapid>` and trace each water body visible on the old map within the demo neighbourhoods. Attributes: `name` (if printed), `confidence` (`high` = clearly drawn, `medium` = partly visible, `low` = inferred).
-4. Export as GeoJSON (EPSG:4326) to `data/traced/<city>/lakes-<mapid>.geojson`.
-5. Export the georeferenced image corners (TL, TR, BR, BL) into the city config.
+3. Create a polygon layer `lakes_<mapid>` and trace each water body visible on the old map within the demo neighbourhoods. Attributes: `name` (if printed), `confidence` (`high` = clearly drawn, `medium` = partly visible, `low` = inferred). Also draw one `coverage` polygon around the area you actually checked; this is what stops the app saying "not near" for places nobody traced.
+4. Export both layers as GeoJSON (EPSG:4326, layer options `RFC7946=YES`, `COORDINATE_PRECISION=7`) to `data/traced/<city>/lakes-<mapid>.geojson` and `data/traced/<city>/coverage.geojson`.
+5. Commit the JPG and its `.jgw` world file to `data/raw/<city>/`. The pipeline computes the four overlay corners from the world file; nothing is copied by hand. World-file math: lines are A, D, B, E, C, F; `x = A·col + B·row + C`, `y = D·col + E·row + F`, where (C, F) is the centre of the top-left pixel, so the image's outer corners are at pixel (−0.5, −0.5), (W−0.5, −0.5), (W−0.5, H−0.5), (−0.5, H−0.5).
 
 ### 8.3 Processed file schemas (`public/data/<city>/`)
 
@@ -291,7 +291,7 @@ All state copy lives in one table (`src/content/states.ts`) so it can be tested 
 ## 12. Specs plan (create in Kiro spec mode, in this order)
 
 ### Spec 1: `data-pipeline`
-Convert traced lake GeoJSON and OpenCity KML into clean, validated GeoJSON in `public/data/<city>/`; compute each flood point's nearest lake and distance; write `stats.json`; generate the coverage polygon; fail loudly on invalid geometry.
+Convert traced lake GeoJSON, the traced coverage polygon and OpenCity KML into clean, validated GeoJSON in `public/data/<city>/`; compute each flood point's nearest lake and distance; write `stats.json`; compute old-map overlay corners from QGIS world files and write them into the city config; copy the old map image into `public/data/<city>/`; fail loudly on invalid geometry.
 **Property tests (fast-check):**
 - Distance is never negative; it is 0 if and only if the point is inside a lake polygon.
 - Distance is symmetric under feature reordering (shuffling the lake list never changes results).
@@ -299,6 +299,7 @@ Convert traced lake GeoJSON and OpenCity KML into clean, validated GeoJSON in `p
 - `shareWithin100m` is always within 0..1 and equals `floodPointsWithin100m / floodPoints`.
 - Round-trip: KML → GeoJSON → KML-equivalent coordinates keeps every coordinate within 1e-7 degrees.
 - Every output feature has all required properties (schema check over generated inputs).
+- World-file transform round-trip: pixel → [lng, lat] → pixel returns the original pixel within 1e-6 px for any non-degenerate world file; the four corners are distinct and in TL, TR, BR, BL order (catches the classic half-pixel offset bug).
 
 ### Spec 2: `ghost-map`
 MapLibre map with dark restyled OpenFreeMap basemap; lakes as glowing halos; flood points and drains as toggleable layers; old map image overlay with time slider; address search (Nominatim bounded + presets); result card using `verdict.ts`; proof panel; sources page; Neer onboarding tour and system states (11.1); URL hash for shareable place.
