@@ -1,0 +1,12 @@
+{
+  "version": "v1",
+  "enabled": false,
+  "hooks": [
+    {
+      "name": "rebuild-data",
+      "trigger": "PostFileSave",
+      "matcher": "data/(traced|raw)/.*\\.(geojson|kml)$",
+      "action": { "type": "command", "command": "npm run data:build" }
+    }
+  ]
+}

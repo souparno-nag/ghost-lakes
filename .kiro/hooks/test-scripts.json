@@ -1,0 +1,12 @@
+{
+  "version": "v1",
+  "enabled": false,
+  "hooks": [
+    {
+      "name": "test-scripts",
+      "trigger": "PostFileSave",
+      "matcher": "^(scripts/|src/lib/).*\\.ts$",
+      "action": { "type": "command", "command": "npx vitest run" }
+    }
+  ]
+}

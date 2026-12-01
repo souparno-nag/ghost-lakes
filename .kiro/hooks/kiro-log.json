@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "kiro-log",
+      "trigger": "PostTaskExec",
+      "action": {
+        "type": "agent",
+        "prompt": "A spec task just completed. Append exactly one new row to docs/kiro-log.md using this format: | <date IST> | <what Kiro did — one sentence> | <Kiro features used: spec / hook / steering / MCP / PBT / power / CLI agent / Crew> | <surprise: anything Kiro did that was unexpected, good or bad; write \"—\" if nothing notable> |. Do not change any existing rows. Do not add commentary outside the table."
+      }
+    }
+  ]
+}
