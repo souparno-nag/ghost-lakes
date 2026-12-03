@@ -1,10 +1,12 @@
 // CLI: `npm run data:build`. Builds every city config in `src/cities/` except the
 // template (Requirements 1.3, 13.1).
 // At this stage it runs the config, overlay (corners and alignment RMS), lake and coverage,
-// and flood-point and drain stages and, for a city with no Validation_Error, writes
-// `overlays.json`, `lakes.geojson`, `coverage.geojson`, `flood-points.geojson` and
-// `drains.geojson` to `public/data/<city>/` with an interim writer. The last two are empty
-// FeatureCollections until KML ingestion is built (Requirements 9, 11.2).
+// flood-point and drain, and statistics stages and, for a city with no Validation_Error,
+// writes `overlays.json`, `lakes.geojson`, `coverage.geojson`, `flood-points.geojson`,
+// `drains.geojson` and `stats.json` to `public/data/<city>/` with an interim writer. The
+// flood-point and drain files are empty FeatureCollections until KML ingestion is built, so
+// `stats.json` has no headline number yet (Requirements 9, 10.5, 11.2). `stats.json` carries
+// no timestamp, so rebuilding unchanged inputs gives the same bytes (11.6).
 // Task 9.4 replaces the interim writer with deterministic serialisation and the
 // atomic staging swap. Nothing under `src/cities/`, `data/raw/` or `data/traced/` is
 // ever written.
@@ -43,8 +45,15 @@ async function buildCity(cityId: string): Promise<BuildOutcome> {
  * into `public/data/<city>/`. Called only for a city with no Validation_Error.
  */
 async function writeOutputs(run: CityPipelineResult): Promise<string[]> {
-  const { overlays, lakes, coverage, floodPoints, drains } = run
-  if (overlays === null || lakes === null || coverage === null || floodPoints === null || drains === null) {
+  const { overlays, lakes, coverage, floodPoints, drains, stats } = run
+  if (
+    overlays === null ||
+    lakes === null ||
+    coverage === null ||
+    floodPoints === null ||
+    drains === null ||
+    stats === null
+  ) {
     // runCityPipeline sets these to null only alongside a Validation_Error.
     throw new Error(`${run.cityId}: missing pipeline outputs despite no Validation_Error`)
   }
@@ -58,6 +67,9 @@ async function writeOutputs(run: CityPipelineResult): Promise<string[]> {
     // Written on every successful build, empty or not (11.2).
     ['flood-points.geojson', floodPointsToFeatureCollection(floodPoints)],
     ['drains.geojson', drainsToFeatureCollection(drains)],
+    // Written on every successful build; without flood points it says so instead of giving a
+    // headline number (10.5).
+    ['stats.json', stats],
   ]
   const written: string[] = []
   for (const [name, contents] of outputs) {

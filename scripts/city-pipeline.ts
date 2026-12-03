@@ -23,8 +23,10 @@ import {
 import { cleanCoverage, cleanLakes, sortLakes } from './lib/lakes.ts'
 import { alignmentWarning, computeAlignmentRmsM, parseControlPoints } from './lib/points.ts'
 import { error, formatIssue, hasErrors, type Issue, type Result } from './lib/result.ts'
+import { computeStats } from './lib/stats.ts'
 import type {
   CityConfig,
+  CityStats,
   CleanCoverage,
   CleanLake,
   ControlPoint,
@@ -42,9 +44,7 @@ export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
 /** Repo-relative folder holding the hand-edited city configs. */
 export const CITIES_DIR = 'src/cities'
 
-/**
- * What one pipeline run produced for a city. Later tasks add the stats contents.
- */
+/** What one pipeline run produced for a city. */
 export interface CityPipelineResult {
   cityId: string
   /** Repo-relative config path, e.g. `src/cities/bangalore.json`. */
@@ -75,6 +75,12 @@ export interface CityPipelineResult {
   floodPoints: FloodPoint[] | null
   /** The contents of `drains.geojson`, under the same rules as `floodPoints` (9.2, 9.3). */
   drains: Drain[] | null
+  /**
+   * The contents of `stats.json` (Requirements 10, 12.7), computed from `lakes`, `floodPoints`,
+   * `drains` and the Available_Overlays. Null when any earlier stage reported a
+   * Validation_Error, so it always describes the outputs written beside it.
+   */
+  stats: CityStats | null
   /** Every Validation_Error and Warning found, in the order the stages ran. */
   issues: Issue[]
 }
@@ -96,6 +102,7 @@ export async function runCityPipeline(cityId: string, root: string = REPO_ROOT):
     coverage: null,
     floodPoints: null,
     drains: null,
+    stats: null,
     issues: [error({ cityId, file: configFile, rule: '1.1', message })],
   })
 
@@ -127,6 +134,7 @@ export async function runCityPipeline(cityId: string, root: string = REPO_ROOT):
       coverage: null,
       floodPoints: null,
       drains: null,
+      stats: null,
       issues,
     }
   }
@@ -142,6 +150,14 @@ export async function runCityPipeline(cityId: string, root: string = REPO_ROOT):
   issues.push(...pendingSourceWarnings(config))
   const floodPoints: FloodPoint[] = []
   const drains: Drain[] = []
+  // Statistics (Requirements 10, 12.7), only when every earlier stage passed. With no errors
+  // the lake stage always returns its lakes; the null check only narrows the type.
+  let stats: CityStats | null = null
+  if (!hasErrors(issues) && traced.lakes !== null) {
+    const computed = runStatsStage(config, configFile, overlays.available, traced.lakes, floodPoints, drains)
+    issues.push(...computed.issues)
+    stats = computed.value
+  }
   return {
     cityId,
     configFile,
@@ -151,6 +167,7 @@ export async function runCityPipeline(cityId: string, root: string = REPO_ROOT):
     coverage: traced.coverage,
     floodPoints,
     drains,
+    stats,
     issues,
   }
 }
@@ -313,6 +330,56 @@ async function readTracedFile(
     return { value: { json: JSON.parse(text) as unknown }, issues: [] }
   } catch (e) {
     return fail(`the ${what} is not valid JSON: ${errorMessage(e)}`)
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Statistics stage (Requirements 10, 12.7).
+
+/**
+ * Compute `stats.json` from the combined lakes, the flood points and drains, every
+ * Available_Overlay (year then id, as the overlay stage returns them) and the config's declared
+ * sources. A declared source is credited only when it contributed features (12.7).
+ *
+ * `computeStats` throws a RangeError for inconsistent input: flood points without a
+ * `floodPointSource`, drains without a `drainSource` or its `year`, or a flood point that is not
+ * a valid `[lng, lat]`. None of these can happen yet, because flood points and drains are always
+ * empty until KML ingestion is built (task 12). The catch is there so that, once they are read
+ * from KML, a bad state (for example a `drainSource` with no `year`) is reported as a
+ * Validation_Error naming the city config instead of crashing the build. Any other exception is
+ * a bug and is rethrown.
+ */
+function runStatsStage(
+  config: CityConfig,
+  configFile: string,
+  available: readonly OldMapOverlay[],
+  lakes: readonly CleanLake[],
+  floodPoints: readonly FloodPoint[],
+  drains: readonly Drain[],
+): Result<CityStats> {
+  try {
+    const stats = computeStats({
+      lakes,
+      floodPoints,
+      drains,
+      overlays: available,
+      floodPointSource: config.floodPointSource,
+      drainSource: config.drainSource,
+    })
+    return { value: stats, issues: [] }
+  } catch (e) {
+    if (!(e instanceof RangeError)) throw e
+    return {
+      value: null,
+      issues: [
+        error({
+          cityId: config.id,
+          file: configFile,
+          rule: '10.1',
+          message: `stats.json could not be computed: ${e.message}`,
+        }),
+      ],
+    }
   }
 }
 
