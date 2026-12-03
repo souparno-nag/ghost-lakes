@@ -1,0 +1,38 @@
+{
+  "id": "_template",
+  "name": "City name as shown in the app, e.g. Bengaluru",
+  "center": [0, 0],
+  "zoom": 13,
+  "bbox": [-0.1, -0.1, 0.1, 0.1],
+  "oldMaps": [
+    {
+      "id": "<city-short>-<year>",
+      "title": "Map title, publisher, place and year",
+      "year": 1950,
+      "scale": "1:<scale printed on the map>",
+      "source": "https://<page where the scan is hosted>",
+      "license": "License of the scan, e.g. Public domain",
+      "imageFile": "data/raw/<city-id>/<map-file>.jpg",
+      "worldFile": "data/raw/<city-id>/<map-file>.wld",
+      "controlPointFile": "data/raw/<city-id>/<map-file>.jpg.points",
+      "lakesFile": "data/traced/<city-id>/lakes-<year>.geojson",
+      "coverageFile": "data/traced/<city-id>/coverage-<year>.geojson"
+    }
+  ],
+  "presets": [
+    { "name": "Neighbourhood name", "lngLat": [0, 0] }
+  ],
+  "dataPath": "data/<city-id>",
+  "floodPointSource": {
+    "file": "data/raw/<city-id>/<flood-points>.kml",
+    "title": "Title of the flood-prone locations dataset",
+    "source": "https://<dataset page>",
+    "license": "License of the dataset"
+  },
+  "drainSource": {
+    "file": "data/raw/<city-id>/<drains>.kml",
+    "title": "Title of the stormwater drains dataset",
+    "source": "https://<dataset page>",
+    "license": "License of the dataset"
+  }
+}
