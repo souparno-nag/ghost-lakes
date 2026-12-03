@@ -11,6 +11,12 @@
       "source": "https://commons.wikimedia.org/wiki/File:Bangalore_1914.jpg",
       "license": "Public domain",
       "year": 1914
+    },
+    {
+      "title": "Traced lakes and coverage",
+      "source": "https://github.com/souparno-nag/ghost-lakes/blob/main/data/LICENSE",
+      "license": "CC BY 4.0",
+      "year": 1914
     }
   ]
 }

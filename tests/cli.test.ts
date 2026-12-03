@@ -75,6 +75,8 @@ beforeAll(async () => {
     .toFile(join(root, overlay.imageFile))
   await mkdir(join(root, 'docs'), { recursive: true })
   await writeFile(join(root, 'docs/ATTRIBUTION.md'), `# Data attribution\n\n- Overlay \`${OVERLAY_ID}\`.\n`)
+  // The traced-data licence heading the pipeline requires (ghost-map 9.6); inline, not data/LICENSE.
+  await writeFile(join(root, 'data/LICENSE'), 'Attribution 4.0 International\n\n=======\n')
 })
 
 afterAll(async () => {

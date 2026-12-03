@@ -9,7 +9,7 @@ The data pipeline (`npm run data:build` and `npm run data:check -- --city <id>`)
 | Layer | Used in the app for | License | Original |
 |---|---|---|---|
 | 1914 Bangalore city map, overlay `blr-1914` | Time slider; source of the traced lakes | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Bangalore_1914.jpg) |
-| Traced lakes and coverage, 1914 | Lake halos, distances, result card, proof panel | MIT (this repository) | `data/traced/bangalore/` |
+| Traced lakes and coverage, 1914 | Lake halos, distances, result card, proof panel | CC BY 4.0 ([`data/LICENSE`](../data/LICENSE)) | `data/traced/bangalore/` |
 | OpenStreetMap data via OpenFreeMap tiles | Basemap of today's streets; address search | ODbL 1.0 | [openstreetmap.org/copyright](https://www.openstreetmap.org/copyright), [openfreemap.org](https://openfreemap.org) |
 | Open-Meteo forecast | 3-day rain note | CC BY 4.0 | [open-meteo.com](https://open-meteo.com) |
 
@@ -54,7 +54,7 @@ The data pipeline (`npm run data:build` and `npm run data:check -- --city <id>`)
 
 **Where the app uses it.** Lake halos on the map, the verdict and distance on the result card, the "not traced yet" message for places outside the coverage area, and the lake count in the proof panel.
 
-**License.** MIT License, the same as the rest of this repository (see [`LICENSE`](../LICENSE), copyright 2026 Souparno Nag). The tracings are derived from the public-domain 1914 map above.
+**License.** Creative Commons Attribution 4.0 International (CC BY 4.0); the full text is in [`data/LICENSE`](../data/LICENSE) ([on GitHub](https://github.com/souparno-nag/ghost-lakes/blob/main/data/LICENSE)). This covers the traced lakes and coverage only; the code in this repository is under the MIT License in [`LICENSE`](../LICENSE). The tracings are derived from the public-domain 1914 map above. The data pipeline reads `data/LICENSE` and writes this credit into `stats.json` `sources`, which the app's Sources panel lists; the build stops if the file is missing or is not the CC BY 4.0 text.
 
 **Known limits.**
 

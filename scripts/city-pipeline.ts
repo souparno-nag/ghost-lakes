@@ -24,7 +24,7 @@ import {
 import { cleanCoverage, cleanLakes, sortLakes } from './lib/lakes.ts'
 import { alignmentWarning, computeAlignmentRmsM, parseControlPoints } from './lib/points.ts'
 import { error, formatIssue, hasErrors, type Issue, type Result } from './lib/result.ts'
-import { computeStats } from './lib/stats.ts'
+import { computeStats, type StatsSource, TRACED_DATA_LICENSE_PATH, tracedDataSource } from './lib/stats.ts'
 import type {
   CityConfig,
   CityStats,
@@ -44,6 +44,12 @@ export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
 
 /** Repo-relative folder holding the hand-edited city configs. */
 export const CITIES_DIR = 'src/cities'
+
+/**
+ * Blob URL of the repository's default branch, used to link repository files from built data
+ * (the deployed site serves only `public/`).
+ */
+export const REPO_FILE_URL = 'https://github.com/souparno-nag/ghost-lakes/blob/main'
 
 /** What one pipeline run produced for a city. */
 export interface CityPipelineResult {
@@ -152,13 +158,26 @@ export async function runCityPipeline(cityId: string, root: string = REPO_ROOT):
   // Attribution (Requirements 12.2, 12.3): runs whenever the config is valid, so one run reports
   // every problem. Its errors block the build like any other Validation_Error.
   issues.push(...(await runAttributionStage(config, overlays.available, root)))
+  // Traced-data licence (ghost-map 9.5, 9.6): read `data/LICENSE` whenever the config is valid,
+  // so a missing or unrecognised licence is reported in the same run as every other problem.
+  // Its error blocks the build; there is no fallback licence.
+  const tracedLicense = await runTracedLicenseStage(config, traced.lakes ?? [], root)
+  issues.push(...tracedLicense.issues)
   const floodPoints: FloodPoint[] = []
   const drains: Drain[] = []
   // Statistics (Requirements 10, 12.7), only when every earlier stage passed. With no errors
   // the lake stage always returns its lakes; the null check only narrows the type.
   let stats: CityStats | null = null
   if (!hasErrors(issues) && traced.lakes !== null) {
-    const computed = runStatsStage(config, configFile, overlays.available, traced.lakes, floodPoints, drains)
+    const computed = runStatsStage(
+      config,
+      configFile,
+      overlays.available,
+      traced.lakes,
+      floodPoints,
+      drains,
+      tracedLicense.value ?? undefined,
+    )
     issues.push(...computed.issues)
     stats = computed.value
   }
@@ -380,6 +399,48 @@ async function runAttributionStage(
 }
 
 // ---------------------------------------------------------------------------
+// Traced-data licence stage (ghost-map Requirements 9.5, 9.6).
+
+/**
+ * Read the Traced_Data_License_File and build the traced-data `sources` entry with
+ * `tracedDataSource`. A missing file (ENOENT) is passed as `null`, which `tracedDataSource`
+ * reports as a 9.6 error. Any other read failure is a 9.6 error naming the repo-relative path and
+ * the error code only. With no traced lakes the value is null and, for a recognised licence, there
+ * is no issue.
+ */
+async function runTracedLicenseStage(
+  config: CityConfig,
+  lakes: readonly CleanLake[],
+  root: string,
+): Promise<Result<StatsSource>> {
+  const file = TRACED_DATA_LICENSE_PATH
+  let text: string | null
+  try {
+    text = await readFile(join(root, file), 'utf8')
+  } catch (e) {
+    if (errorCode(e) !== 'ENOENT') {
+      return {
+        value: null,
+        issues: [
+          error({
+            cityId: config.id,
+            file,
+            rule: '9.6',
+            message: `the traced-data licence file ${file} could not be read (${errorCode(e)})`,
+          }),
+        ],
+      }
+    }
+    text = null
+  }
+  const result = tracedDataSource(text, lakes, REPO_FILE_URL)
+  return {
+    value: result.value,
+    issues: result.issue === null ? [] : [error({ cityId: config.id, ...result.issue })],
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Statistics stage (Requirements 10, 12.7).
 
 /**
@@ -402,6 +463,7 @@ function runStatsStage(
   lakes: readonly CleanLake[],
   floodPoints: readonly FloodPoint[],
   drains: readonly Drain[],
+  tracedData: StatsSource | undefined,
 ): Result<CityStats> {
   try {
     const stats = computeStats({
@@ -411,6 +473,7 @@ function runStatsStage(
       overlays: available,
       floodPointSource: config.floodPointSource,
       drainSource: config.drainSource,
+      tracedData,
     })
     return { value: stats, issues: [] }
   } catch (e) {
