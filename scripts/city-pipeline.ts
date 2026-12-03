@@ -15,6 +15,7 @@ import {
   loadCityIds,
   type OverlayClassification,
   overlayInputFiles,
+  pendingSourceWarnings,
   requireAvailableOverlay,
   sortOverlays,
   validateCityConfig,
@@ -27,6 +28,8 @@ import type {
   CleanCoverage,
   CleanLake,
   ControlPoint,
+  Drain,
+  FloodPoint,
   OldMapOverlay,
   OverlayResult,
   WorldFileTransform,
@@ -40,8 +43,7 @@ export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
 export const CITIES_DIR = 'src/cities'
 
 /**
- * What one pipeline run produced for a city. Later tasks add the other output
- * contents (flood points, drains, stats).
+ * What one pipeline run produced for a city. Later tasks add the stats contents.
  */
 export interface CityPipelineResult {
   cityId: string
@@ -65,6 +67,14 @@ export interface CityPipelineResult {
    * and then file order (7.1). Null under the same conditions as `lakes`.
    */
   coverage: CleanCoverage[] | null
+  /**
+   * The contents of `flood-points.geojson`. Always empty for a valid config until KML ingestion
+   * is built (task 12): a declared `floodPointSource` only adds a 9.3 Warning (9.1, 9.3). Null
+   * only when the config is invalid.
+   */
+  floodPoints: FloodPoint[] | null
+  /** The contents of `drains.geojson`, under the same rules as `floodPoints` (9.2, 9.3). */
+  drains: Drain[] | null
   /** Every Validation_Error and Warning found, in the order the stages ran. */
   issues: Issue[]
 }
@@ -84,6 +94,8 @@ export async function runCityPipeline(cityId: string, root: string = REPO_ROOT):
     overlays: null,
     lakes: null,
     coverage: null,
+    floodPoints: null,
+    drains: null,
     issues: [error({ cityId, file: configFile, rule: '1.1', message })],
   })
 
@@ -105,7 +117,19 @@ export async function runCityPipeline(cityId: string, root: string = REPO_ROOT):
   const validated = validateCityConfig(parsed, configFile)
   const config = validated.value
   const issues = [...validated.issues]
-  if (config === null) return { cityId, configFile, config, overlays: null, lakes: null, coverage: null, issues }
+  if (config === null) {
+    return {
+      cityId,
+      configFile,
+      config,
+      overlays: null,
+      lakes: null,
+      coverage: null,
+      floodPoints: null,
+      drains: null,
+      issues,
+    }
+  }
 
   const overlays = await runOverlayStage(config, configFile, root)
   issues.push(...overlays.issues)
@@ -113,6 +137,11 @@ export async function runCityPipeline(cityId: string, root: string = REPO_ROOT):
   // every problem.
   const traced = await runTracedStage(config, overlays.available, root)
   issues.push(...traced.issues)
+  // Flood points and drains (Requirement 9): KML ingestion is not built yet, so both are empty
+  // and each declared source gets a 9.3 Warning. Task 12 reads the KML here instead.
+  issues.push(...pendingSourceWarnings(config))
+  const floodPoints: FloodPoint[] = []
+  const drains: Drain[] = []
   return {
     cityId,
     configFile,
@@ -120,6 +149,8 @@ export async function runCityPipeline(cityId: string, root: string = REPO_ROOT):
     overlays: overlays.value,
     lakes: traced.lakes,
     coverage: traced.coverage,
+    floodPoints,
+    drains,
     issues,
   }
 }

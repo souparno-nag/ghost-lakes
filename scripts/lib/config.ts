@@ -367,6 +367,41 @@ function formatCoord(n: number): string {
 }
 
 // ---------------------------------------------------------------------------
+// Declared flood-point and drain sources (Requirement 9).
+
+/** The optional KML source fields, in the order their Warnings are reported. */
+const SOURCE_OUTPUTS = [
+  { field: 'floodPointSource', output: 'flood-points.geojson' },
+  { field: 'drainSource', output: 'drains.geojson' },
+] as const
+
+/**
+ * One Warning (rule 9.3) for each declared `floodPointSource` or `drainSource`, flood points
+ * first. KML ingestion (Requirements 14 to 16) is not implemented yet, so the pipeline writes the
+ * matching output as an empty FeatureCollection; the Warning says so. `file` is the declared KML
+ * path and the message names the field and the source title. A config that declares neither
+ * gets no issues.
+ */
+export function pendingSourceWarnings(cfg: Pick<CityConfig, 'id' | 'floodPointSource' | 'drainSource'>): Issue[] {
+  const issues: Issue[] = []
+  for (const { field, output } of SOURCE_OUTPUTS) {
+    const source = cfg[field]
+    if (source === undefined) continue
+    issues.push(
+      warning({
+        cityId: cfg.id,
+        file: source.file,
+        rule: '9.3',
+        message:
+          `${field} "${source.title}" is declared, but KML ingestion is not built yet, so ` +
+          `${output} is written as an empty FeatureCollection for now`,
+      }),
+    )
+  }
+  return issues
+}
+
+// ---------------------------------------------------------------------------
 // Internal readers. Each returns the typed value, or null after reporting why.
 
 type Fail = (rule: string, message: string) => void

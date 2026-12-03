@@ -2,8 +2,10 @@
 // city and writes no files (Requirement 13.2). A missing or unknown `--city` prints
 // the known city ids and exits non-zero (Requirement 13.3).
 // At this stage it validates the city config, the old-map overlays and their alignment
-// error, and the traced lakes and coverage; on success it prints the lake count, coverage
-// polygon count and each overlay with its alignment error (Requirement 13.4).
+// error, and the traced lakes and coverage, and prints a 9.3 Warning for any declared
+// flood-point or drain source while KML ingestion is not built; on success it prints the
+// lake count, coverage polygon count and each overlay with its alignment error
+// (Requirement 13.4).
 
 import { listCityIds, printIssues, runCityPipeline } from './city-pipeline.ts'
 import { parseCityArg } from './lib/config.ts'
