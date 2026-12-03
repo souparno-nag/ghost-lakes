@@ -34,6 +34,15 @@ export type NextAction =
   /** An external link. `repoPath`, when present, is the repo-relative file the URL points at. */
   | { kind: 'link'; href: string; label: string; repoPath?: string }
 
+/** Label of the `retry` Next_Action button, kept here so no state copy lives in JSX. */
+export const RETRY_LABEL = 'Try again'
+
+/** Accessible name of the `presets` Next_Action chip group. */
+export const PRESETS_LABEL = 'Places to try'
+
+/** Text alternative for Neer's water-drop mark beside the State_Copy. */
+export const NEER_LABEL = 'Neer, the lake ghost'
+
 /** The not-traced-yet Next_Action: the Trace_Guide on GitHub (Requirements 10.3, 15.3). */
 export const TRACE_GUIDE_ACTION: NextAction = {
   kind: 'link',

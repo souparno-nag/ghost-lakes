@@ -2,8 +2,9 @@
 // hands slices to components. Which panel shows comes from `selectPanel`, the verdict from
 // `evaluatePlace`, the card text from `formatResultCard`; no verdict, distance or copy rule
 // lives here. The Active_City comes from `src/cities/active.ts`, never from a literal.
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { ACTIVE_CITY } from './cities/active.ts'
+import { systemState } from './content/states.ts'
 import { ResultCard } from './features/result-card/ResultCard.tsx'
 import { formatResultCard } from './features/result-card/format.ts'
 import { ProofPanel } from './features/proof/ProofPanel.tsx'
@@ -12,9 +13,9 @@ import { PresetChips, type Preset } from './features/search/PresetChips.tsx'
 import { SearchBox } from './features/search/SearchBox.tsx'
 import { SourcesPanel } from './features/sources/SourcesPanel.tsx'
 import { sourceCredits } from './features/sources/sources.ts'
-import { StatePlaceholder } from './features/states/StatePlaceholder.tsx'
+import { NeerStatePanel } from './features/states/NeerStatePanel.tsx'
 import { TimeSlider } from './features/time-slider/TimeSlider.tsx'
-import { TODAY_STEP_ID, sliderSteps } from './features/time-slider/steps.ts'
+import { TODAY_STEP_ID, earliestAvailableOverlayYear, sliderSteps } from './features/time-slider/steps.ts'
 import { evaluatePlace } from './lib/evaluate.ts'
 import type { LngLat } from './lib/geo.ts'
 import { selectPanel } from './lib/panel.ts'
@@ -79,12 +80,30 @@ function App() {
   })
 
   const card = panel.kind === 'card' && evaluation && city ? formatResultCard(evaluation, city.config.oldMaps) : null
-  const onRetry =
-    panel.kind === 'state' && panel.retryTarget === 'data'
-      ? cityData.retry
-      : () => {
-          search.retry()
-        }
+  // Until overlays.json has loaded the Earliest_Available_Overlay is unknown, so the loading copy
+  // gets null and reads "Summoning the old map…" rather than a year the data may not back.
+  const stateView =
+    panel.kind === 'state'
+      ? systemState(panel.state, {
+          cityName: config.name,
+          oldestOverlayYear: city ? earliestAvailableOverlayYear(city.overlays, city.config.oldMaps) : null,
+        })
+      : null
+
+  // The card slot is a persistent live region, so state changes are announced. A Next_Action
+  // button unmounts once it is used, so focus moves to the slot instead of falling to <body>.
+  const slotRef = useRef<HTMLDivElement>(null)
+  const keepFocusInSlot = () => slotRef.current?.focus()
+  const retryTarget = panel.kind === 'state' ? panel.retryTarget : null
+  const onRetry = () => {
+    keepFocusInSlot()
+    if (retryTarget === 'data') cityData.retry()
+    else if (retryTarget === 'search') search.retry()
+  }
+  const onStatePreset = (preset: Preset) => {
+    keepFocusInSlot()
+    onPreset(preset)
+  }
 
   return (
     <div className="app">
@@ -108,17 +127,13 @@ function App() {
           pending={search.pending}
           cityName={config.name}
         />
-        {card ? (
-          <ResultCard model={card} />
-        ) : panel.kind === 'state' ? (
-          <StatePlaceholder
-            state={panel.state}
-            nextActions={panel.nextActions}
-            presets={config.presets}
-            onRetry={onRetry}
-            onPreset={onPreset}
-          />
-        ) : null}
+        <div ref={slotRef} className="app__slot" tabIndex={-1} aria-live="polite">
+          {card ? (
+            <ResultCard model={card} />
+          ) : stateView ? (
+            <NeerStatePanel view={stateView} presets={config.presets} onRetry={onRetry} onPreset={onStatePreset} />
+          ) : null}
+        </div>
         {card && <PresetChips presets={config.presets} onSelect={onPreset} />}
         <TimeSlider steps={steps} selectedId={stepId} onSelect={setStepId} />
         {proof && <ProofPanel model={proof} />}

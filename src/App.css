@@ -61,7 +61,7 @@
 }
 
 .search-box__submit,
-.state-slot__retry,
+.neer-state__retry,
 .preset-chips__chip {
   font: inherit;
   color: var(--bg);
@@ -124,21 +124,64 @@
   margin: 0;
 }
 
-/* Temporary state slot (replaced by the Neer state panel in task 13.3) */
-.state-slot {
+/* Card slot: a persistent aria-live region; focus lands here after a Next_Action is used. */
+.app__slot:focus {
+  outline: none;
+}
+.app__slot:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+/* Neer state panel */
+.neer-state {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
 }
-
-.state-slot__id {
-  margin: 0;
-  color: var(--text-muted);
+.neer-state__voice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
-
-.state-slot__link {
+.neer-state__copy {
+  margin: 0;
+  color: var(--text-strong);
+}
+.neer-state__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.neer-state__link {
   color: var(--accent);
+}
+.neer-mark {
+  flex: none;
+  animation: neer-float 4s ease-in-out infinite;
+}
+.neer-mark__body {
+  fill: rgba(95, 212, 208, 0.18);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.neer-mark__eye {
+  fill: var(--text-strong);
+}
+@keyframes neer-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .neer-mark {
+    animation: none;
+  }
 }
 /* Map_View wrapper: the MapLibre canvas fills it; the old-map caption sits on top. */
 .map-view__canvas {
