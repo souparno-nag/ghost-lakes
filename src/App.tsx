@@ -105,17 +105,11 @@ function App() {
     onPreset(preset)
   }
 
+  // The panel comes before the map in the DOM, so the search box is the first tab stop and the
+  // map canvas, its controls and the old-map caption follow the panel (Requirement 12.1). CSS
+  // z-index keeps the panel drawn above the map.
   return (
     <div className="app">
-      <MapView
-        config={config}
-        selected={selected}
-        oldMap={oldMap}
-        halos={halos}
-        emphasisLakeId={emphasisLakeId}
-        onMapClick={onMapClick}
-        className="app__map"
-      />
       <aside className="app__panel" aria-label={`Ghost Lakes, ${config.name}`}>
         <SearchBox
           text={search.text}
@@ -139,6 +133,15 @@ function App() {
         {proof && <ProofPanel model={proof} />}
         {credits && <SourcesPanel credits={credits} />}
       </aside>
+      <MapView
+        config={config}
+        selected={selected}
+        oldMap={oldMap}
+        halos={halos}
+        emphasisLakeId={emphasisLakeId}
+        onMapClick={onMapClick}
+        className="app__map"
+      />
     </div>
   )
 }

@@ -1,15 +1,11 @@
+/* Colour variables (--bg, --panel, --text, --accent, --focus, …) are written onto :root by
+   `applyTheme` from `src/styles/theme.ts`, the single home of the palette and its contrast pairs.
+   No colour literal belongs in a stylesheet. */
 :root {
-  --bg: #0b0f17;
-  --panel: rgba(13, 19, 30, 0.94);
-  --border: #243042;
-  --text: #d7dee8;
-  --text-muted: #a3b0c2;
-  --text-strong: #f4f7fb;
-  --accent: #5fd4d0;
-  --focus: #9ff0ec;
   --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
 
   font: 16px/1.45 var(--sans);
+  /* Dark UA defaults (canvas, form controls) even before the theme variables are applied. */
   color-scheme: dark;
   color: var(--text);
   background: var(--bg);
@@ -29,16 +25,20 @@ body,
   margin: 0;
 }
 
+/* Visible focus on every keyboard-focusable control (Requirement 12.1). */
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
+/* Reduced motion (Requirement 12.3): no CSS animation, transition or smooth scrolling anywhere.
+   Camera flights and halo/old-map fades are switched off in `mapController.ts`. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation: none !important;
     transition: none !important;
+    scroll-behavior: auto !important;
   }
 }

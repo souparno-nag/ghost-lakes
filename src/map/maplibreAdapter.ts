@@ -1,6 +1,7 @@
 // The real MapLibre GL JS map behind the `MapLike` interface used by `mapController.ts`.
 // This is the only module that imports `maplibre-gl`; tests inject a mock `MapFactory` instead.
 import * as maplibregl from 'maplibre-gl'
+import { THEME } from '../styles/theme.ts'
 import type { LngLat } from '../lib/geo.ts'
 import type { FillLayerSpecification, FillOpacity } from './layers.ts'
 import type { HaloSource, MapCreateOptions, MapFactory, MapLike, OldMapImage } from './mapController.ts'
@@ -59,7 +60,7 @@ export function adaptMaplibreMap(map: maplibregl.Map): MapLike {
         marker = null
         return
       }
-      if (!marker) marker = new maplibregl.Marker({ color: '#7ee8e0' })
+      if (!marker) marker = new maplibregl.Marker({ color: THEME.marker })
       marker.setLngLat(toTuple(lngLat)).addTo(map)
     },
     setOldMapImage(image, fadeMs) {
