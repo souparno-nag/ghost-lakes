@@ -19,9 +19,18 @@ import {
   sortOverlays,
   validateCityConfig,
 } from './lib/config.ts'
+import { cleanCoverage, cleanLakes, sortLakes } from './lib/lakes.ts'
 import { alignmentWarning, computeAlignmentRmsM, parseControlPoints } from './lib/points.ts'
 import { error, formatIssue, hasErrors, type Issue, type Result } from './lib/result.ts'
-import type { CityConfig, ControlPoint, OldMapOverlay, OverlayResult, WorldFileTransform } from './lib/types.ts'
+import type {
+  CityConfig,
+  CleanCoverage,
+  CleanLake,
+  ControlPoint,
+  OldMapOverlay,
+  OverlayResult,
+  WorldFileTransform,
+} from './lib/types.ts'
 import { computeCorners, type Corners, parseWorldFile } from './lib/worldfile.ts'
 
 /** Absolute path of the repository root (the parent of `scripts/`). */
@@ -32,7 +41,7 @@ export const CITIES_DIR = 'src/cities'
 
 /**
  * What one pipeline run produced for a city. Later tasks add the other output
- * contents (lakes, coverage, flood points, drains, stats).
+ * contents (flood points, drains, stats).
  */
 export interface CityPipelineResult {
   cityId: string
@@ -46,6 +55,16 @@ export interface CityPipelineResult {
    * reported a Validation_Error, so a non-null value is always complete.
    */
   overlays: OverlayResult[] | null
+  /**
+   * The cleaned lakes of every Available_Overlay, sorted by `sourceYear` then `id` (3.11).
+   * Null when the config is invalid or the lake and coverage stage reported a Validation_Error.
+   */
+  lakes: CleanLake[] | null
+  /**
+   * The cleaned coverage polygons of every Available_Overlay, in overlay order (year then id)
+   * and then file order (7.1). Null under the same conditions as `lakes`.
+   */
+  coverage: CleanCoverage[] | null
   /** Every Validation_Error and Warning found, in the order the stages ran. */
   issues: Issue[]
 }
@@ -63,6 +82,8 @@ export async function runCityPipeline(cityId: string, root: string = REPO_ROOT):
     configFile,
     config: null,
     overlays: null,
+    lakes: null,
+    coverage: null,
     issues: [error({ cityId, file: configFile, rule: '1.1', message })],
   })
 
@@ -84,11 +105,23 @@ export async function runCityPipeline(cityId: string, root: string = REPO_ROOT):
   const validated = validateCityConfig(parsed, configFile)
   const config = validated.value
   const issues = [...validated.issues]
-  if (config === null) return { cityId, configFile, config, overlays: null, issues }
+  if (config === null) return { cityId, configFile, config, overlays: null, lakes: null, coverage: null, issues }
 
   const overlays = await runOverlayStage(config, configFile, root)
   issues.push(...overlays.issues)
-  return { cityId, configFile, config, overlays: overlays.value, issues }
+  // Lakes and coverage are cleaned even when an overlay failed to place, so one run reports
+  // every problem.
+  const traced = await runTracedStage(config, overlays.available, root)
+  issues.push(...traced.issues)
+  return {
+    cityId,
+    configFile,
+    config,
+    overlays: overlays.value,
+    lakes: traced.lakes,
+    coverage: traced.coverage,
+    issues,
+  }
 }
 
 /** Print each issue with `formatIssue`: errors to stderr, warnings with `console.warn`. */
@@ -113,21 +146,26 @@ interface OverlayPlacement {
   alignmentRmsM: number
 }
 
+interface OverlayStage extends Result<OverlayResult[]> {
+  /**
+   * Every Available_Overlay, in year-then-id order, whether or not it placed without error.
+   * The lake and coverage stage reads their traced files.
+   */
+  available: OldMapOverlay[]
+}
+
 /**
  * Classify every overlay by which input files exist, place each Available_Overlay from its
  * world file and original image size, measure its alignment error from the control-point file,
  * and build one Overlay_Result per overlay, sorted by year then id. Collects every issue
  * instead of stopping at the first.
  */
-async function runOverlayStage(
-  config: CityConfig,
-  configFile: string,
-  root: string,
-): Promise<Result<OverlayResult[]>> {
+async function runOverlayStage(config: CityConfig, configFile: string, root: string): Promise<OverlayStage> {
   const cityId = config.id
   const issues: Issue[] = []
   const classifications: OverlayClassification[] = []
   const results: OverlayResult[] = []
+  const available: OldMapOverlay[] = []
 
   for (const overlay of sortOverlays(config.oldMaps)) {
     const existing = await existingFiles(overlayInputFiles(overlay), root)
@@ -139,6 +177,7 @@ async function runOverlayStage(
       // 2.2: written with available: false and every computed field null.
       results.push({ id: overlay.id, available: false, image: null, coordinates: null, alignmentRmsM: null })
     } else if (classification.kind === 'available') {
+      available.push(overlay)
       const placement = await placeOverlay(overlay, config, root)
       issues.push(...placement.issues)
       if (placement.value !== null) {
@@ -157,7 +196,93 @@ async function runOverlayStage(
   }
 
   issues.push(...requireAvailableOverlay(classifications, { cityId, file: configFile }))
-  return { value: hasErrors(issues) ? null : results, issues }
+  return { value: hasErrors(issues) ? null : results, issues, available }
+}
+
+// ---------------------------------------------------------------------------
+// Lake and coverage stage (Requirements 3, 4, 7.1, 7.2).
+
+interface TracedStage {
+  lakes: CleanLake[] | null
+  coverage: CleanCoverage[] | null
+  issues: Issue[]
+}
+
+/**
+ * Read, clean and combine the traced lakes and coverage of every Available_Overlay.
+ *
+ * - `available` is in overlay order (year then id), so coverage comes out in overlay order and
+ *   then file order (7.1). Lakes are combined and sorted by `sourceYear` then `id` (3.11).
+ * - Each overlay's coverage is cleaned first and passed to `cleanLakes` for the 4.6 check. When
+ *   the coverage file failed to read, parse or clean, `null` is passed instead: its own errors
+ *   already stop the build, and the lakes are still checked for every other rule.
+ * - Every file is read and cleaned before anything stops, so one run reports every broken file.
+ *
+ * `lakes` and `coverage` are both null when this stage found any Validation_Error.
+ */
+async function runTracedStage(
+  config: CityConfig,
+  available: readonly OldMapOverlay[],
+  root: string,
+): Promise<TracedStage> {
+  const cityId = config.id
+  const issues: Issue[] = []
+  const lakes: CleanLake[] = []
+  const coverage: CleanCoverage[] = []
+
+  for (const overlay of available) {
+    const coverageJson = await readTracedFile(overlay.coverageFile, 'coverage file', cityId, root)
+    issues.push(...coverageJson.issues)
+    let ownCoverage: CleanCoverage[] | null = null
+    if (coverageJson.value !== null) {
+      const cleaned = cleanCoverage(coverageJson.value.json, overlay, cityId, config.bbox)
+      issues.push(...cleaned.issues)
+      ownCoverage = cleaned.value
+      if (cleaned.value !== null) coverage.push(...cleaned.value)
+    }
+
+    const lakesJson = await readTracedFile(overlay.lakesFile, 'traced lake file', cityId, root)
+    issues.push(...lakesJson.issues)
+    if (lakesJson.value !== null) {
+      const cleaned = cleanLakes(lakesJson.value.json, overlay, cityId, config.bbox, ownCoverage)
+      issues.push(...cleaned.issues)
+      if (cleaned.value !== null) lakes.push(...cleaned.value)
+    }
+  }
+
+  if (hasErrors(issues)) return { lakes: null, coverage: null, issues }
+  return { lakes: sortLakes(lakes), coverage, issues }
+}
+
+/**
+ * Read and JSON-parse one Traced_Lake_File or Coverage_File. The parsed value is wrapped in
+ * `{ json }` because a file holding `null` is valid JSON and must reach the cleaner, which
+ * reports any shape problem. Read and parse failures are rule 4.1 errors (the file must be a
+ * GeoJSON FeatureCollection) naming the repo-relative path.
+ */
+async function readTracedFile(
+  path: string,
+  what: string,
+  cityId: string,
+  root: string,
+): Promise<Result<{ json: unknown }>> {
+  const fail = (message: string): Result<{ json: unknown }> => ({
+    value: null,
+    issues: [error({ cityId, file: path, rule: '4.1', message })],
+  })
+
+  let text: string
+  try {
+    text = await readFile(join(root, path), 'utf8')
+  } catch (e) {
+    // The error code only (e.g. ENOENT): the message would quote the absolute path.
+    return fail(`the ${what} could not be read (${errorCode(e)})`)
+  }
+  try {
+    return { value: { json: JSON.parse(text) as unknown }, issues: [] }
+  } catch (e) {
+    return fail(`the ${what} is not valid JSON: ${errorMessage(e)}`)
+  }
 }
 
 /**

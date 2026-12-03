@@ -2,7 +2,8 @@
 // city and writes no files (Requirement 13.2). A missing or unknown `--city` prints
 // the known city ids and exits non-zero (Requirement 13.3).
 // At this stage it validates the city config, the old-map overlays and their alignment
-// error; later tasks add the lake and coverage checks and the full summary (Requirement 13.4).
+// error, and the traced lakes and coverage; on success it prints the lake count, coverage
+// polygon count and each overlay with its alignment error (Requirement 13.4).
 
 import { listCityIds, printIssues, runCityPipeline } from './city-pipeline.ts'
 import { parseCityArg } from './lib/config.ts'
@@ -12,10 +13,19 @@ import type { OverlayResult } from './lib/types.ts'
 async function checkCity(cityId: string): Promise<Issue[]> {
   const run = await runCityPipeline(cityId)
   printIssues(run.issues)
-  if (!hasErrors(run.issues) && run.overlays !== null) {
-    console.log(`${cityId}: no errors. Old maps: ${run.overlays.map(describeOverlay).join(', ')}.`)
+  const { overlays, lakes, coverage } = run
+  if (!hasErrors(run.issues) && overlays !== null && lakes !== null && coverage !== null) {
+    console.log(
+      `${cityId}: no errors. ${countOf(lakes.length, 'lake')}, ${countOf(coverage.length, 'coverage polygon')}. ` +
+        `Old maps: ${overlays.map(describeOverlay).join(', ')}.`,
+    )
   }
   return run.issues
+}
+
+/** e.g. `11 lakes`, `1 coverage polygon`. */
+function countOf(n: number, noun: string): string {
+  return `${n} ${noun}${n === 1 ? '' : 's'}`
 }
 
 /** e.g. `blr-1914 (available, alignment error about 66 m RMS)` or `ams-1950s (pending)`. */

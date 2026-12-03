@@ -4,7 +4,7 @@
 // are reported as Validation_Errors and never corrected; the maintainer fixes them in QGIS.
 
 import { area } from '@turf/turf'
-import type { Feature, Geometry, MultiPolygon, Polygon } from 'geojson'
+import type { Feature, FeatureCollection, Geometry, MultiPolygon, Polygon } from 'geojson'
 import { lakeWithinCoverage, orientRings, roundCoords, validateGeometry } from './geometry.ts'
 import { error, hasErrors, type Issue, type IssueContext, type Result, warning } from './result.ts'
 import type { BBox, CleanCoverage, CleanLake, OldMapOverlay } from './types.ts'
@@ -254,6 +254,87 @@ export function cleanLakes(
 
   if (hasErrors(issues)) return { value: null, issues }
   return { value: lakes.sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0)), issues }
+}
+
+// ---------------------------------------------------------------------------
+// Output order and GeoJSON conversion (Requirements 3.11, 7.1, 11.1).
+
+/** Properties of one `lakes.geojson` feature, in the order they are written (Requirement 11.1). */
+export interface LakeProperties {
+  id: string
+  name: string | null
+  sourceMap: string
+  sourceYear: number
+  confidence: CleanLake['confidence']
+  areaM2: number
+  existsToday: boolean
+}
+
+/** Properties of one `coverage.geojson` feature, in the order they are written (Requirement 7.1). */
+export interface CoverageProperties {
+  sourceMap: string
+  sourceYear: number
+}
+
+export type LakesFeatureCollection = FeatureCollection<Polygon | MultiPolygon, LakeProperties>
+export type CoverageFeatureCollection = FeatureCollection<Polygon | MultiPolygon, CoverageProperties>
+
+/**
+ * The `lakes.geojson` order (Requirement 3.11): ascending `sourceYear`, then `id` in UTF-16
+ * code-unit order, the same locale-free rule `sortOverlays` and `cleanLakes` use. Lake ids are
+ * unique within a city (overlay ids and fids are both unique), so the order is total.
+ * Returns a new array and leaves the input untouched.
+ */
+export function sortLakes<T extends Pick<CleanLake, 'id' | 'sourceYear'>>(lakes: readonly T[]): T[] {
+  return [...lakes].sort((x, y) => x.sourceYear - y.sourceYear || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0))
+}
+
+/**
+ * `lakes.geojson` contents: one Feature per lake, in the order given (sort with `sortLakes`
+ * first). Each Feature is written as `type`, `properties`, `geometry`, with the properties of
+ * `LakeProperties` in that fixed order (11.1) and the geometry as `type`, `coordinates`.
+ * Coordinates are shared with the input, not copied; neither is changed.
+ */
+export function lakesToFeatureCollection(lakes: readonly CleanLake[]): LakesFeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: lakes.map((lake) => ({
+      type: 'Feature',
+      properties: {
+        id: lake.id,
+        name: lake.name,
+        sourceMap: lake.sourceMap,
+        sourceYear: lake.sourceYear,
+        confidence: lake.confidence,
+        areaM2: lake.areaM2,
+        existsToday: lake.existsToday,
+      },
+      geometry: outputGeometry(lake.geometry),
+    })),
+  }
+}
+
+/**
+ * `coverage.geojson` contents: one Feature per coverage polygon, in the order given (the pipeline
+ * passes overlay order, year then id, then file order). Properties are `sourceMap`, `sourceYear`
+ * in that order (7.1); key order and sharing as in `lakesToFeatureCollection`.
+ */
+export function coverageToFeatureCollection(coverage: readonly CleanCoverage[]): CoverageFeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: coverage.map((area) => ({
+      type: 'Feature',
+      properties: { sourceMap: area.sourceMap, sourceYear: area.sourceYear },
+      geometry: outputGeometry(area.geometry),
+    })),
+  }
+}
+
+/** The geometry with only `type` then `coordinates`, whatever members or key order it came with. */
+function outputGeometry(g: Polygon | MultiPolygon): Polygon | MultiPolygon {
+  return g.type === 'Polygon'
+    ? { type: 'Polygon', coordinates: g.coordinates }
+    : { type: 'MultiPolygon', coordinates: g.coordinates }
 }
 
 // ---------------------------------------------------------------------------
