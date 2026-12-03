@@ -75,7 +75,7 @@ Requirements 1 to 13 are required. Requirements 14 to 16 are optional and schedu
 5. IF `center` or any preset `lngLat` lies outside the City_Config `bbox`, THEN THE Pipeline SHALL report a Validation_Error.
 6. IF the City_Config `bbox` has `west >= east` or `south >= north`, THEN THE Pipeline SHALL report a Validation_Error.
 7. THE City_Template SHALL contain every City_Config field with placeholder values and one Pending_Overlay example.
-8. THE Pipeline SHALL write files only inside Output_Directory paths.
+8. THE Pipeline SHALL write files only inside Output_Directory paths and the sibling staging directories `public/data/.tmp-<city>/` and `public/data/.bak-<city>/` used for the atomic swap, and SHALL remove both staging directories before it finishes.
 9. WHEN the Pipeline or the Checker finishes, THE Pipeline SHALL leave every file under `src/cities/` byte-identical to its state before the run.
 
 ### Requirement 2: Optional overlays and time-slider steps
