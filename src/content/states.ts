@@ -1,8 +1,13 @@
 // Neer and the nine system states (ghost-map Requirement 10). Pure: no IO, no DOM.
 //
-// This is the single home of every System_State id and its Next_Actions. The State_Copy strings
-// and `systemState(id, ctx)` arrive in task 13.1, which extends this file; `nextActionsFor` stays
-// the one table of actions, so `selectPanel` and the copy can never disagree about them.
+// This is the single home of every System_State id, its State_Copy (Neer's voice) and its
+// Next_Actions. No state copy lives in component JSX (Requirement 13.2). `nextActionsFor` is the
+// one table of actions, used by both `selectPanel` and `systemState`, so they never disagree.
+//
+// Two copy lines deliberately differ from the brief's section 11.1 draft (requirements
+// Introduction item 6): the loading year comes from the Earliest_Available_Overlay instead of a
+// literal "1955", and the not-traced-yet line is reworded. Every city name comes from the Active
+// City_Config `name` (Requirement 10.17).
 
 export const SYSTEM_STATE_IDS = [
   'welcome',
@@ -55,4 +60,58 @@ const NEXT_ACTIONS: Record<SystemStateId, readonly NextAction[]> = {
  */
 export function nextActionsFor(id: SystemStateId): NextAction[] {
   return NEXT_ACTIONS[id].map((action) => ({ ...action }))
+}
+
+/** What the templated State_Copy is filled from. */
+export interface StateContext {
+  /** The Active_City City_Config `name`, e.g. "Bengaluru". */
+  cityName: string
+  /**
+   * The City_Config `oldMaps` year of the Earliest_Available_Overlay, from
+   * `earliestAvailableOverlayYear` in `src/features/time-slider/steps.ts`; null when no overlay
+   * is available.
+   */
+  oldestOverlayYear: number | null
+}
+
+export interface SystemStateView {
+  id: SystemStateId
+  copy: string
+  nextActions: NextAction[]
+}
+
+/** Loading copy when the city has no available overlay, so no year is ever invented. */
+export const LOADING_COPY_NO_YEAR = 'Summoning the old map…'
+
+const STATE_COPY: Record<SystemStateId, (ctx: StateContext) => string> = {
+  // Requirement 10.9
+  welcome: () => 'Type an address, or tap a place below, to see whether a lake once lay there.',
+  // Requirement 10.10
+  loading: ({ oldestOverlayYear }) =>
+    oldestOverlayYear === null ? LOADING_COPY_NO_YEAR : `Summoning the ${oldestOverlayYear} map…`,
+  // Requirement 10.2 (brief section 11.1, "Address not found")
+  'no-results': () => "Even ghosts get lost. I couldn't find that one.",
+  // Requirement 10.11
+  'search-rate-limited': () => 'The search service needs a breather. Try again in a few seconds.',
+  // Requirements 10.2, 10.12 (brief section 11.1, "Offline")
+  offline: () => "You're offline. The ghosts will wait.",
+  // Requirement 10.13
+  'search-unavailable': () =>
+    "I can't reach the search service right now. Try again, or tap a place below.",
+  // Requirement 10.14
+  'data-unavailable': () => "The old maps didn't load. Let's try that again.",
+  // Requirement 10.15
+  'outside-the-city': ({ cityName }) =>
+    `That spot is beyond the edges of my old maps. I only haunt ${cityName} for now.`,
+  // Requirement 10.16
+  'not-traced-yet': ({ cityName }) =>
+    `I haven't wandered this far yet. The old maps I've traced only cover part of ${cityName}.`,
+}
+
+/**
+ * The State_Copy and Next_Actions for one System_State, templated from the Active_City.
+ * Neer speaks only through these states, never over a Verdict (Requirement 10.6).
+ */
+export function systemState(id: SystemStateId, ctx: StateContext): SystemStateView {
+  return { id, copy: STATE_COPY[id](ctx), nextActions: nextActionsFor(id) }
 }
