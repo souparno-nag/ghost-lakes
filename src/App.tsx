@@ -6,8 +6,12 @@ import { useCallback, useMemo, useState } from 'react'
 import { ACTIVE_CITY } from './cities/active.ts'
 import { ResultCard } from './features/result-card/ResultCard.tsx'
 import { formatResultCard } from './features/result-card/format.ts'
+import { ProofPanel } from './features/proof/ProofPanel.tsx'
+import { proofModel } from './features/proof/proof.ts'
 import { PresetChips, type Preset } from './features/search/PresetChips.tsx'
 import { SearchBox } from './features/search/SearchBox.tsx'
+import { SourcesPanel } from './features/sources/SourcesPanel.tsx'
+import { sourceCredits } from './features/sources/sources.ts'
 import { StatePlaceholder } from './features/states/StatePlaceholder.tsx'
 import { TimeSlider } from './features/time-slider/TimeSlider.tsx'
 import { TODAY_STEP_ID, sliderSteps } from './features/time-slider/steps.ts'
@@ -60,6 +64,11 @@ function App() {
 
   const halos = useMemo(() => (city ? haloBands(city.lakes, city.overlays) : null), [city])
   const emphasisLakeId = emphasisLakeIdFor(evaluation)
+  const proof = useMemo(
+    () => (city ? proofModel(city.stats, city.overlays, city.config.oldMaps) : null),
+    [city],
+  )
+  const credits = useMemo(() => (city ? sourceCredits(city.stats) : null), [city])
 
   const panel = selectPanel({
     online,
@@ -112,6 +121,8 @@ function App() {
         ) : null}
         {card && <PresetChips presets={config.presets} onSelect={onPreset} />}
         <TimeSlider steps={steps} selectedId={stepId} onSelect={setStepId} />
+        {proof && <ProofPanel model={proof} />}
+        {credits && <SourcesPanel credits={credits} />}
       </aside>
     </div>
   )

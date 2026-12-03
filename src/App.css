@@ -191,3 +191,43 @@
   font-family: Georgia, 'Times New Roman', serif;
   color: var(--text-strong);
 }
+/* Proof and Sources panels: native <details> toggles */
+.info-panel {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+.info-panel__summary {
+  cursor: pointer;
+  border-radius: 6px;
+}
+.info-panel__heading {
+  display: inline;
+  margin: 0;
+  font-size: 1rem;
+  color: var(--text-strong);
+}
+.info-panel__subheading {
+  margin: 10px 0 4px;
+  font-size: 0.95rem;
+  color: var(--text-strong);
+}
+.info-panel__body {
+  margin: 8px 0 0;
+}
+.info-panel__body p {
+  margin: 0 0 8px;
+}
+.proof-panel__headline {
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.proof-panel__alignment,
+.sources-panel__list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+.sources-panel__list a {
+  color: var(--accent);
+}
