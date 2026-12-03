@@ -35,8 +35,9 @@ The plan builds the pipeline in TypeScript (Node 20+, `tsx`, Vitest + fast-check
     - Use inline config objects only
     - _Requirements: 1.3, 1.4, 1.5, 1.6, 12.1, 13.3_
 
-  - [ ] 1.5 Add npm scripts, `.gitignore` entries and the entry-point skeletons
+  - [ ] 1.5 Add npm scripts, the sharp dependency, `.gitignore` entries and the entry-point skeletons
     - Add `"data:build": "tsx scripts/build-data.ts"`, `"data:check": "tsx scripts/data-check.ts"` and `"test": "vitest run"` to `package.json`
+    - Run `npm install sharp` so `sharp` is listed in `dependencies` in `package.json`; it is imported only in `scripts/city-pipeline.ts` and `scripts/build-data.ts`, never in `scripts/lib/`
     - Add `public/data/.tmp-*/` and `public/data/.bak-*/` to `.gitignore`
     - Create `scripts/city-pipeline.ts` (reads input files only, calls the pure functions, returns outputs plus issues) and the two entry points `scripts/build-data.ts` and `scripts/data-check.ts`
     - At this stage both entry points load and validate every config (build) or the `--city` config (check), print each issue with `formatIssue`, and set `process.exitCode` to 1 when any error exists
@@ -63,17 +64,17 @@ The plan builds the pipeline in TypeScript (Node 20+, `tsx`, Vitest + fast-check
     - Assert the six-line parse, wrong line count and non-finite value errors naming the line, the degenerate determinant error, and the 1914 corners (TL `[77.5612264, 12.9995215]`, TR `[77.6275012, 13.0097908]`, BR `[77.6363758, 12.9525168]`, BL `[77.5701009, 12.9422476]`, 7 dp) with 2717 × 2348 passed as parameters
     - _Requirements: 5.1, 5.3, 5.4, 5.5, 5.6_
 
-  - [ ] 2.5 Implement overlay classification, corner bbox check and JPEG header size
+  - [ ] 2.5 Implement overlay classification and the corner bbox check
     - In `scripts/lib/config.ts`: `classifyOverlay(overlay, existing: Set<string>)` returns Available, Pending (with a Warning) or an error listing the missing files; `requireAvailableOverlay` errors when a city has none; `cornersInBbox` errors for any corner outside the bbox
-    - Create `scripts/lib/jpeg.ts` with a pure `readJpegDimensions(bytes: Uint8Array)` that reads width and height from the SOF marker, so corners use the original size from the header before sharp is added in task 10
-    - _Requirements: 2.1, 2.2, 2.3, 2.4, 5.2, 5.7_
+    - _Requirements: 2.1, 2.2, 2.3, 2.4, 5.7_
 
-  - [ ] 2.6 Write unit tests for classification and JPEG size in `tests/overlays.test.ts`
-    - All, none and some files present; no Available_Overlay; corner outside bbox; `readJpegDimensions` on a small hand-built byte array with a SOF0 segment for 2717 × 2348
-    - _Requirements: 2.1, 2.2, 2.3, 2.4, 5.2, 5.7_
+  - [ ] 2.6 Write unit tests for classification in `tests/overlays.test.ts`
+    - All, none and some files present; no Available_Overlay; corner outside bbox
+    - _Requirements: 2.1, 2.2, 2.3, 2.4, 5.7_
 
   - [ ] 2.7 Wire overlays into the pipeline and write `overlays.json`
-    - In `scripts/city-pipeline.ts`: check which overlay files exist, read the JPEG header bytes, parse the world file, compute corners, build one `OverlayResult` per overlay sorted by year then id (`image` and `alignmentRmsM` stay `null` until tasks 3 and 10)
+    - In `scripts/city-pipeline.ts` (IO layer): check which overlay files exist, read the original image width and height with `sharp(path).metadata()`, parse the world file, pass the width and height to the pure `computeCorners`, build one `OverlayResult` per overlay sorted by year then id (`image` and `alignmentRmsM` stay `null` until tasks 3 and 10)
+    - Report a Validation_Error naming the image file when `metadata()` fails or returns no `width` or `height`
     - In `scripts/build-data.ts`: when a city has no errors, write `public/data/<city>/overlays.json` with an interim writer (replaced in task 9)
     - _Requirements: 2.1, 2.2, 2.5, 2.6, 5.2, 5.3, 5.4, 5.7_
 
@@ -226,9 +227,8 @@ The plan builds the pipeline in TypeScript (Node 20+, `tsx`, Vitest + fast-check
     - `data:check` with a missing or unknown `--city` prints the known ids and exits non-zero
     - _Requirements: 11.5, 13.2, 13.3_
 
-- [ ] 10. Web image with sharp
-  - [ ] 10.1 Add sharp and the resize rule
-    - Add `sharp` to `dependencies` in `package.json`
+- [ ] 10. Web image resize
+  - [ ] 10.1 Add the resize rule
     - Add a pure `webImageSize(widthPx, heightPx)` to `scripts/lib/paths.ts`: long side scaled to 2048 px when it is larger, original size otherwise, aspect ratio kept within 1 px
     - _Requirements: 5.8_
 
@@ -238,7 +238,7 @@ The plan builds the pipeline in TypeScript (Node 20+, `tsx`, Vitest + fast-check
 
   - [ ] 10.3 Generate the Web_Image in the build
     - In `scripts/build-data.ts`, run `sharp(input).resize({ ..., withoutEnlargement: true }).jpeg({ quality: 80 })` into `.tmp-<city>/oldmap-<mapId>.jpg`, set `OverlayResult.image` to the path relative to `public/`, leave the original in `data/raw/` untouched, and write no other image copy
-    - Corners still use the original size from the JPEG header
+    - Corners still use the original size read with `sharp(path).metadata()` in task 2.7
     - _Requirements: 5.4, 5.8, 5.9, 5.10, 5.11_
 
 - [ ] 11. Checkpoint - Real build for Bangalore and commit the outputs
@@ -286,7 +286,7 @@ The plan builds the pipeline in TypeScript (Node 20+, `tsx`, Vitest + fast-check
 
 - Tasks marked with `*` are optional. Property tests 1–4 (sub-tasks 2.2, 2.3, 7.2, 7.3) are required; properties 5–9 are optional. All of task 12 (Requirements 14–16) is optional.
 - Example-based unit tests for the required pipeline stages are not marked optional, because the steering requires pure logic in `scripts/lib/` to be fully tested.
-- Two small additions beyond the design's module list: `scripts/lib/jpeg.ts` reads the image size from the JPEG header without sharp (sharp arrives in task 10), and `scripts/city-pipeline.ts` holds the read-only orchestration shared by both entry points. Both keep file IO out of `scripts/lib/` except for the pure byte parser.
+- One small addition beyond the design's module list: `scripts/city-pipeline.ts` holds the read-only orchestration shared by both entry points, including reading the original image size with `sharp(path).metadata()`. File IO and `sharp` stay out of `scripts/lib/`; the pure world-file functions take width and height as parameters, and tests pass 2717 × 2348 without reading the JPEG.
 - `scripts/lib/attribution.ts` is also new; the design lists the attribution check as a pipeline stage without naming its module.
 - Each task references requirement clauses for traceability. Checkpoints keep the build green before the next stage.
 

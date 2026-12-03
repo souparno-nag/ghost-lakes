@@ -17,7 +17,7 @@ The design follows three hard rules from the steering files and the requirements
 
 Running the corner and RMS maths against the real inputs confirms the approach before any code is written:
 
-- World file `bangalore-1914.wld` (A, D, B, E, C, F) with image size **2717 × 2348 px** (read from the JPEG header) gives corners (rounded to 7 dp), in TL, TR, BR, BL order:
+- World file `bangalore-1914.wld` (A, D, B, E, C, F) with image size **2717 × 2348 px** (read with `sharp(path).metadata()`) gives corners (rounded to 7 dp), in TL, TR, BR, BL order:
   - TL `[77.5612264, 12.9995215]`, TR `[77.6275012, 13.0097908]`, BR `[77.6363758, 12.9525168]`, BL `[77.5701009, 12.9422476]`.
 - The `.points` file has 11 rows, **6 enabled** (`enable = 1`). Pixel RMS of the `residual` column ≈ 24.47 px. The pixel size at the image centre is ≈ 2.68 m/px (col) and ≈ 2.74 m/px (row), giving **`alignmentRmsM` ≈ 66 m** — below the 150 m warning threshold.
 - During inspection the traced lake file had attribute typos (a `confidence` value with a stray `e` prefix, a duplicated lake name). The maintainer is fixing these in QGIS, so the design does not describe them as current behaviour of the real data. The same cases are reproduced in a small test fixture (`tests/fixtures/lakes-typos.geojson`) so the error path (Requirement 3.1), the duplicate-name Warning (3.10) and the "Unnamed …" → `null` mapping (3.2) stay tested. Such values are always reported, never silently corrected.
@@ -47,7 +47,7 @@ flowchart TD
     end
 
     subgraph entry [scripts/build-data.ts / checker - IO + sharp only]
-      READ[read files, read JPEG header]
+      READ[read files, sharp metadata for image size]
       SHARP[sharp: web copy]
       WRITE[atomic write temp then rename]
     end
@@ -100,7 +100,7 @@ tests/
   *.test.ts              Vitest unit + fast-check property tests
 ```
 
-The entry points own all side effects: `fs` reads/writes, reading the JPEG header for image dimensions, running `sharp`, creating the `public/data/.tmp-<city>/` staging folder and swapping it into place. Everything they call in `scripts/lib/` is a pure function of its arguments.
+The entry points and the pipeline IO layer they share own all side effects: `fs` reads/writes, reading the original image dimensions with `sharp(path).metadata()` (`width`, `height`), running `sharp` for the web copy, creating the `public/data/.tmp-<city>/` staging folder and swapping it into place. Everything they call in `scripts/lib/` is a pure function of its arguments.
 
 ### Shared types
 
@@ -185,7 +185,7 @@ export function computeCorners(
 ): [[number, number], [number, number], [number, number], [number, number]];
 ```
 
-`computeCorners` uses the original `widthPx`/`heightPx` read from the JPEG header, never the resized web-image size (5.4). The entry point reads the dimensions and passes them in; the pure function stays disk-free.
+`computeCorners` uses the original `widthPx`/`heightPx`, never the resized web-image size (5.4). The IO layer reads them with `sharp(path).metadata()` and passes them in; `sharp` is never imported in `scripts/lib/`, so the pure function stays disk-free.
 
 ### points.ts — alignment RMS
 
