@@ -15,6 +15,7 @@ import { evaluatePlace } from './lib/evaluate.ts'
 import type { LngLat } from './lib/geo.ts'
 import { selectPanel } from './lib/panel.ts'
 import { MapView, type ShownOldMap } from './map/MapView.tsx'
+import { emphasisLakeIdFor, haloBands } from './map/layers.ts'
 import type { PlaceOrigin, SelectedPlace } from './map/mapController.ts'
 import { useCityData } from './map/useCityData.ts'
 import { useNominatimSearch } from './map/useNominatimSearch.ts'
@@ -57,6 +58,9 @@ function App() {
     [city, selected],
   )
 
+  const halos = useMemo(() => (city ? haloBands(city.lakes, city.overlays) : null), [city])
+  const emphasisLakeId = emphasisLakeIdFor(evaluation)
+
   const panel = selectPanel({
     online,
     data: cityData.kind === 'ready' ? 'ready' : cityData.kind === 'error' ? 'failed' : 'loading',
@@ -79,6 +83,8 @@ function App() {
         config={config}
         selected={selected}
         oldMap={oldMap}
+        halos={halos}
+        emphasisLakeId={emphasisLakeId}
         onMapClick={onMapClick}
         className="app__map"
       />

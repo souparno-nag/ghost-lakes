@@ -1,11 +1,12 @@
-// Thin, effect-only Map_View (ghost-map Requirements 1.1, 1.4–1.6, 7.3–7.6, 14.1, 14.3). It
-// creates the map once per city through `createMapController` and forwards the Selected_Place
-// and the Time_Slider overlay to it; every camera, marker, click and image rule lives in
+// Thin, effect-only Map_View (ghost-map Requirements 1.1, 1.4–1.6, 6.1, 6.4, 7.3–7.6, 14.1,
+// 14.3). It creates the map once per city through `createMapController` and forwards the
+// Selected_Place, the Time_Slider overlay, the lake halos and the emphasised lake to it; every camera, marker, click and image rule lives in
 // `mapController.ts`. While an old map shows, a caption names its year, title and source.
 import { useEffect, useEffectEvent, useRef } from 'react'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { CityConfig, OverlayResult } from '../cities/types.ts'
 import type { LngLat } from '../lib/geo.ts'
+import type { HaloBands } from './layers.ts'
 import { createMaplibreMap } from './maplibreAdapter.ts'
 import {
   createMapController,
@@ -28,6 +29,10 @@ export interface MapViewProps {
   selected: SelectedPlace | null
   /** The selected Time_Slider step's old map, or `null` for today. */
   oldMap?: ShownOldMap | null
+  /** Lake halo bands from `haloBands`, computed once when the city data loads; `null` until then. */
+  halos?: HaloBands | null
+  /** The lake whose halo is emphasised (from `emphasisLakeIdFor`), or `null`. */
+  emphasisLakeId?: string | null
   /** Receives the clicked [lng, lat]; the parent sets it as the Selected_Place with origin 'map'. */
   onMapClick: (lngLat: LngLat) => void
   /** Injected in tests; defaults to a real MapLibre map. */
@@ -47,6 +52,8 @@ export function MapView({
   config,
   selected,
   oldMap = null,
+  halos = null,
+  emphasisLakeId = null,
   onMapClick,
   createMap = createMaplibreMap,
   className,
@@ -78,6 +85,14 @@ export function MapView({
   useEffect(() => {
     controllerRef.current?.showOldMap(overlay)
   }, [overlay, config, createMap])
+
+  useEffect(() => {
+    if (halos) controllerRef.current?.showHalos(halos)
+  }, [halos, config, createMap])
+
+  useEffect(() => {
+    controllerRef.current?.emphasiseLake(emphasisLakeId)
+  }, [emphasisLakeId, config, createMap])
 
   return (
     <div className={className ?? 'map-view'}>

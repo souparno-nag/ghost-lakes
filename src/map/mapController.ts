@@ -4,11 +4,22 @@
 // tests drive the camera, marker and click rules with a plain mock object: no WebGL, no DOM.
 //
 // Later tasks extend this module rather than the component: the old-map image source
-// (task 9.3) and the lake halo layers (task 10.3) add methods to `MapLike` and the controller.
+// (task 9.3) and the lake halo layers (task 10.3, Requirements 6.1, 6.4) add methods to
+// `MapLike` and the controller.
 // All positions are [lng, lat] (GeoJSON order).
 import type { CityConfig, OverlayResult } from '../cities/types.ts'
 import type { LngLat } from '../lib/geo.ts'
-import { haloLayerSpecs } from './layers.ts'
+import {
+  HALO_BAND_ORDER,
+  HALO_SOURCE_IDS,
+  haloLayerId,
+  haloLayerSpecs,
+  haloOpacity,
+  type FillLayerSpecification,
+  type FillOpacity,
+  type HaloBands,
+  type HaloCollection,
+} from './layers.ts'
 import { darkStyleTransform } from './style.ts'
 
 /** OpenFreeMap "liberty" vector style: free, CORS-enabled, no API key (Requirements 1.1, 1.2). */
@@ -64,7 +75,20 @@ export interface MapLike {
    * Lake_Layer halos stay above it. Hiding fades to 0 and then hides the layer.
    */
   setOldMapImage(image: OldMapImage | null, fadeMs: number): void
+  /**
+   * Shows the lake halos: one GeoJSON source per band and the fill layers on top, bottom to top.
+   * A second call replaces the source data and keeps the layers. Applied once the style loads.
+   */
+  setHalos(sources: readonly HaloSource[], layers: readonly FillLayerSpecification[]): void
+  /** Sets one halo layer's `fill-opacity`, transitioning over `transitionMs` (0 = instant). */
+  setHaloOpacity(layerId: string, opacity: FillOpacity, transitionMs: number): void
   remove(): void
+}
+
+/** One halo band's GeoJSON source. */
+export interface HaloSource {
+  id: string
+  data: HaloCollection
 }
 
 /** An old-map image pinned to its four corners, as the MapLibre `image` source needs it. */
@@ -87,6 +111,14 @@ export const OLD_MAP_FADE_MS = 600
 
 /** Halo layer ids (bottom to top), which the old-map image must stay beneath (Req 7.3). */
 export const HALO_LAYER_IDS: readonly string[] = haloLayerSpecs().map((layer) => layer.id)
+
+/** Transition when the emphasised lake changes; 0 when reduced motion is preferred (12.3). */
+export const HALO_EMPHASIS_MS = 300
+
+/** Pure: the three band sources, bottom to top, keyed by `HALO_SOURCE_IDS`. */
+export function haloSources(bands: HaloBands): HaloSource[] {
+  return HALO_BAND_ORDER.map((band) => ({ id: HALO_SOURCE_IDS[band], data: bands[band] }))
+}
 
 /**
  * Pure: the public URL of an overlay image. `image` is relative to `public/` (it already starts
@@ -162,6 +194,13 @@ export interface MapController {
   showPlace(place: SelectedPlace | null): void
   /** Fades the old-map image of a Time_Slider step in, or out for the today step (`null`). */
   showOldMap(overlay: OverlayResult | null): void
+  /** Draws the lake halo bands (Requirement 6.1); geometry is computed once by `haloBands`. */
+  showHalos(bands: HaloBands): void
+  /**
+   * Brightens the halo of the lake with this id, or rests every halo for `null` (6.4). Only the
+   * `fill-opacity` paint changes; the geometry is never rebuilt.
+   */
+  emphasiseLake(lakeId: string | null): void
   destroy(): void
 }
 
@@ -172,6 +211,7 @@ export function createMapController(
   options: MapControllerOptions,
 ): MapController {
   const map = createMap(mapCreateOptions(container, config))
+  let emphasis: string | null = null
 
   const unsubscribeClick = map.onClick((click) => {
     const lngLat = clickSelection(click, map.isMoving())
@@ -190,6 +230,17 @@ export function createMapController(
     showOldMap(overlay) {
       const fadeMs = options.prefersReducedMotion() ? 0 : OLD_MAP_FADE_MS
       map.setOldMapImage(oldMapImageFor(overlay, options.baseUrl ?? '/'), fadeMs)
+    },
+    showHalos(bands) {
+      map.setHalos(haloSources(bands), haloLayerSpecs(emphasis))
+    },
+    emphasiseLake(lakeId) {
+      if (lakeId === emphasis) return
+      emphasis = lakeId
+      const transitionMs = options.prefersReducedMotion() ? 0 : HALO_EMPHASIS_MS
+      for (const band of HALO_BAND_ORDER) {
+        map.setHaloOpacity(haloLayerId(band), haloOpacity(band, lakeId), transitionMs)
+      }
     },
     destroy() {
       unsubscribeClick()

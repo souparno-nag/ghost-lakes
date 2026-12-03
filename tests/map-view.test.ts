@@ -16,7 +16,9 @@ import {
   cameraTargetFor,
   clickSelection,
   createMapController,
+  HALO_EMPHASIS_MS,
   type CameraTarget,
+  type HaloSource,
   type MapClickInfo,
   type MapCreateOptions,
   type MapLike,
@@ -24,7 +26,17 @@ import {
   oldMapImageFor,
   overlayImageUrl,
 } from '../src/map/mapController.ts'
-import { haloLayerSpecs } from '../src/map/layers.ts'
+import {
+  HALO_OPACITY,
+  HALO_SOURCE_IDS,
+  emphasisLakeIdFor,
+  haloBands,
+  haloLayerSpecs,
+  type FillLayerSpecification,
+  type FillOpacity,
+} from '../src/map/layers.ts'
+import type { CityLake } from '../src/lib/data.ts'
+import { evaluatePlace } from '../src/lib/evaluate.ts'
 import { darkStyleTransform } from '../src/map/style.ts'
 
 const config = JSON.parse(
@@ -40,6 +52,8 @@ interface MockMap extends MapLike {
   jumpCalls: CameraTarget[]
   markers: (LngLat | null)[]
   oldMapCalls: { image: OldMapImage | null; fadeMs: number }[]
+  haloCalls: { sources: readonly HaloSource[]; layers: readonly FillLayerSpecification[] }[]
+  opacityCalls: { layerId: string; opacity: FillOpacity; transitionMs: number }[]
   moving: boolean
   removed: boolean
   unsubscribed: boolean
@@ -54,6 +68,8 @@ function mockMap(): MockMap {
     jumpCalls: [],
     markers: [],
     oldMapCalls: [],
+    haloCalls: [],
+    opacityCalls: [],
     moving: false,
     removed: false,
     unsubscribed: false,
@@ -69,6 +85,9 @@ function mockMap(): MockMap {
     jumpTo: (target) => map.jumpCalls.push(target),
     setMarker: (lngLat) => map.markers.push(lngLat),
     setOldMapImage: (image, fadeMs) => map.oldMapCalls.push({ image, fadeMs }),
+    setHalos: (sources, layers) => map.haloCalls.push({ sources, layers }),
+    setHaloOpacity: (layerId, opacity, transitionMs) =>
+      map.opacityCalls.push({ layerId, opacity, transitionMs }),
     remove() {
       map.removed = true
     },
@@ -275,5 +294,151 @@ describe('old-map image overlay (7.3, 7.5, 7.6)', () => {
     expect(map.flyCalls).toEqual([])
     expect(map.jumpCalls).toEqual([])
     expect(map.markers).toEqual([])
+  })
+})
+
+// ---- Lake halos and emphasis (task 10.3, Requirements 6.1, 6.4, 12.3) -------------------------
+
+/** A ~110 m square lake near the city centre, traced from the 1914 overlay. */
+function squareLake(id: string, west: number, south: number): CityLake {
+  const d = 0.001
+  return {
+    id,
+    name: null,
+    sourceMap: 'blr-1914',
+    sourceYear: 1914,
+    confidence: 'high',
+    areaM2: 0,
+    existsToday: false,
+    geometry: {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [west, south],
+          [west + d, south],
+          [west + d, south + d],
+          [west, south + d],
+          [west, south],
+        ],
+      ],
+    },
+  }
+}
+
+const lakeA = squareLake('lake-a', 77.6, 12.97)
+const lakeB = squareLake('lake-b', 77.62, 12.97)
+const lakes = [lakeA, lakeB]
+const bands = haloBands(lakes, overlays)
+const cityGeo = {
+  lakes,
+  coverage: [
+    {
+      geometry: {
+        type: 'Polygon' as const,
+        coordinates: [
+          [
+            [77.5, 12.9],
+            [77.7, 12.9],
+            [77.7, 13.05],
+            [77.5, 13.05],
+            [77.5, 12.9],
+          ],
+        ],
+      },
+    },
+  ],
+  bbox: config.bbox,
+}
+
+describe('halo layers (6.1)', () => {
+  it('adds one GeoJSON source per band and the three fill layers, bottom to top', () => {
+    const { map, controller } = setup()
+    controller.showHalos(bands)
+    expect(map.haloCalls).toHaveLength(1)
+    const { sources, layers } = map.haloCalls[0]!
+    expect(sources.map((s) => s.id)).toEqual([
+      HALO_SOURCE_IDS.near,
+      HALO_SOURCE_IDS.uncertainty,
+      HALO_SOURCE_IDS.bed,
+    ])
+    expect(sources[2]!.data).toBe(bands.bed)
+    expect(layers).toEqual(haloLayerSpecs())
+    expect(layers.map((l) => l.id)).toEqual(HALO_LAYER_IDS)
+    // Soft halos, never hard outlines.
+    expect(layers.every((l) => l.type === 'fill')).toBe(true)
+  })
+
+  it('showing halos moves no camera and no marker', () => {
+    const { map, controller } = setup()
+    controller.showHalos(bands)
+    expect(map.flyCalls).toEqual([])
+    expect(map.jumpCalls).toEqual([])
+    expect(map.markers).toEqual([])
+  })
+})
+
+describe('nearest-lake emphasis (6.4)', () => {
+  it('emphasises the nearest lake for an on or near place only', () => {
+    const inside = evaluatePlace([77.6005, 12.9705], cityGeo)
+    expect(inside.verdict.kind).toBe('on')
+    expect(emphasisLakeIdFor(inside)).toBe('lake-a')
+
+    // About 50 m east of lake A's east edge.
+    const near = evaluatePlace([77.6015, 12.9705], cityGeo)
+    expect(near.verdict.kind).toBe('near')
+    expect(emphasisLakeIdFor(near)).toBe('lake-a')
+
+    const far = evaluatePlace([77.61, 12.9705], cityGeo)
+    expect(far.verdict.kind).toBe('not-near')
+    expect(emphasisLakeIdFor(far)).toBeNull()
+
+    // Outside coverage: not-traced, even though a lake is close.
+    const untraced = evaluatePlace([77.6005, 12.9705], { ...cityGeo, coverage: [] })
+    expect(untraced.verdict.kind).toBe('not-traced')
+    expect(emphasisLakeIdFor(untraced)).toBeNull()
+
+    expect(emphasisLakeIdFor(null)).toBeNull()
+  })
+
+  it('updates only the fill-opacity paint, keyed on the lake id, without new geometry', () => {
+    const { map, controller } = setup()
+    controller.showHalos(bands)
+    controller.emphasiseLake('lake-b')
+    expect(map.haloCalls).toHaveLength(1)
+    expect(map.opacityCalls.map((c) => c.layerId)).toEqual(HALO_LAYER_IDS)
+    const bed = map.opacityCalls.find((c) => c.layerId === 'ghost-halo-bed-fill')!
+    expect(bed.opacity).toEqual([
+      'case',
+      ['==', ['get', 'lakeId'], 'lake-b'],
+      HALO_OPACITY.bed.emphasis,
+      HALO_OPACITY.bed.rest,
+    ])
+    expect(bed.transitionMs).toBe(HALO_EMPHASIS_MS)
+  })
+
+  it('clearing the emphasis rests every band; repeating the same id does nothing', () => {
+    const { map, controller } = setup()
+    controller.emphasiseLake('lake-a')
+    controller.emphasiseLake('lake-a')
+    expect(map.opacityCalls).toHaveLength(3)
+    controller.emphasiseLake(null)
+    expect(map.opacityCalls.slice(3).map((c) => c.opacity)).toEqual([
+      HALO_OPACITY.near.rest,
+      HALO_OPACITY.uncertainty.rest,
+      HALO_OPACITY.bed.rest,
+    ])
+  })
+
+  it('halos added after an emphasis carry it in their layer specs', () => {
+    const { map, controller } = setup()
+    controller.emphasiseLake('lake-a')
+    controller.showHalos(bands)
+    expect(map.haloCalls[0]!.layers).toEqual(haloLayerSpecs('lake-a'))
+  })
+
+  it('changes emphasis instantly when reduced motion is preferred (12.3)', () => {
+    const { map, controller } = setup(true)
+    controller.emphasiseLake('lake-a')
+    expect(map.opacityCalls.every((c) => c.transitionMs === 0)).toBe(true)
   })
 })

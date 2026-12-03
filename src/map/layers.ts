@@ -19,6 +19,7 @@ import { buffer } from '@turf/turf'
 import type { Feature, FeatureCollection, MultiPolygon, Polygon } from 'geojson'
 import type { OverlayResult } from '../cities/types.ts'
 import type { CityLake } from '../lib/data.ts'
+import type { PlaceEvaluation } from '../lib/evaluate.ts'
 import { NEAR_THRESHOLD_M } from '../lib/verdict.ts'
 import type { LayerSpecification } from './style.ts'
 
@@ -88,8 +89,8 @@ export function haloBands(lakes: readonly CityLake[], overlays: readonly Overlay
 
 // ---- Layer specs -------------------------------------------------------------------------------
 
-type FillLayerSpecification = Extract<LayerSpecification, { type: 'fill' }>
-type FillOpacity = NonNullable<NonNullable<FillLayerSpecification['paint']>['fill-opacity']>
+export type FillLayerSpecification = Extract<LayerSpecification, { type: 'fill' }>
+export type FillOpacity = NonNullable<NonNullable<FillLayerSpecification['paint']>['fill-opacity']>
 
 /** GeoJSON source id for each band. */
 export const HALO_SOURCE_IDS: Readonly<Record<HaloBandId, string>> = {
@@ -131,7 +132,7 @@ export function haloOpacity(band: HaloBandId, emphasisLakeId: string | null): Fi
  */
 export function haloLayerSpecs(emphasisLakeId: string | null = null): FillLayerSpecification[] {
   return HALO_BAND_ORDER.map((band) => ({
-    id: `ghost-halo-${band}-fill`,
+    id: haloLayerId(band),
     type: 'fill',
     source: HALO_SOURCE_IDS[band],
     paint: {
@@ -140,4 +141,22 @@ export function haloLayerSpecs(emphasisLakeId: string | null = null): FillLayerS
       'fill-antialias': false,
     },
   }))
+}
+
+/** The fill layer id for one band. */
+export function haloLayerId(band: HaloBandId): string {
+  return `ghost-halo-${band}-fill`
+}
+
+/**
+ * Pure: the lake whose halo is emphasised for a Selected_Place (Requirement 6.4), or `null`.
+ * Only a Nearest_Lake within the `on` or `near` range is emphasised; `not-near` and
+ * `not-traced` places emphasise nothing. The result card names the same lake in text (12.4).
+ */
+export function emphasisLakeIdFor(
+  evaluation: Pick<PlaceEvaluation, 'verdict' | 'nearest'> | null,
+): string | null {
+  if (!evaluation?.nearest) return null
+  const kind = evaluation.verdict.kind
+  return kind === 'on' || kind === 'near' ? evaluation.nearest.lake.id : null
 }

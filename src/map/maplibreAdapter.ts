@@ -2,7 +2,8 @@
 // This is the only module that imports `maplibre-gl`; tests inject a mock `MapFactory` instead.
 import * as maplibregl from 'maplibre-gl'
 import type { LngLat } from '../lib/geo.ts'
-import type { MapCreateOptions, MapFactory, MapLike, OldMapImage } from './mapController.ts'
+import type { FillLayerSpecification, FillOpacity } from './layers.ts'
+import type { HaloSource, MapCreateOptions, MapFactory, MapLike, OldMapImage } from './mapController.ts'
 
 const OLD_MAP_SOURCE_ID = 'ghost-old-map'
 const OLD_MAP_LAYER_ID = 'ghost-old-map-raster'
@@ -20,10 +21,14 @@ export function adaptMaplibreMap(map: maplibregl.Map): MapLike {
   let shownOldMapId: string | null = null
   let hideTimer: ReturnType<typeof setTimeout> | undefined
   let fadeFrame: number | undefined
+  let latestHalos: { sources: readonly HaloSource[]; layers: readonly FillLayerSpecification[] } | null = null
+  // Latest opacity per halo layer, replayed after the halos are first added on `load`.
+  const haloOpacities = new Map<string, FillOpacity>()
 
   if (!styleReady) {
     map.once('load', () => {
       styleReady = true
+      if (latestHalos) applyHalos(latestHalos.sources, latestHalos.layers)
       if (latestOldMap) applyOldMap(latestOldMap.image, latestOldMap.fadeMs)
     })
   }
@@ -61,6 +66,16 @@ export function adaptMaplibreMap(map: maplibregl.Map): MapLike {
       latestOldMap = { image, fadeMs }
       if (styleReady) applyOldMap(image, fadeMs)
     },
+    setHalos(sources, layers) {
+      latestHalos = { sources, layers }
+      if (styleReady) applyHalos(sources, layers)
+    },
+    setHaloOpacity(layerId, opacity, transitionMs) {
+      haloOpacities.set(layerId, opacity)
+      if (!styleReady || !map.getLayer(layerId)) return
+      map.setPaintProperty(layerId, 'fill-opacity-transition', { duration: transitionMs, delay: 0 })
+      map.setPaintProperty(layerId, 'fill-opacity', opacity)
+    },
     remove() {
       clearTimeout(hideTimer)
       if (fadeFrame !== undefined) cancelAnimationFrame(fadeFrame)
@@ -68,6 +83,25 @@ export function adaptMaplibreMap(map: maplibregl.Map): MapLike {
       marker = null
       map.remove()
     },
+  }
+
+  // Lake halos (Requirements 6.1, 6.4). Added on top of the style; the old-map raster is inserted
+  // beneath the first halo layer, so the halos stay above it whichever arrives first.
+  function applyHalos(sources: readonly HaloSource[], layers: readonly FillLayerSpecification[]) {
+    for (const source of sources) {
+      const existing = map.getSource(source.id)
+      if (existing && existing.type === 'geojson') {
+        ;(existing as maplibregl.GeoJSONSource).setData(source.data)
+      } else {
+        map.addSource(source.id, { type: 'geojson', data: source.data })
+      }
+    }
+    for (const layer of layers) {
+      if (map.getLayer(layer.id)) continue
+      map.addLayer(layer)
+      const opacity = haloOpacities.get(layer.id)
+      if (opacity !== undefined) map.setPaintProperty(layer.id, 'fill-opacity', opacity)
+    }
   }
 
   // Old-map image (Requirements 7.3, 7.5, 7.6). Sources and layers can only be added once the
