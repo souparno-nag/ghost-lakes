@@ -1,0 +1,39 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "sourceMap": "blr-1914",
+        "sourceYear": 1914
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              77.5642388,
+              12.9979127
+            ],
+            [
+              77.5723595,
+              12.9461797
+            ],
+            [
+              77.6330832,
+              12.9553932
+            ],
+            [
+              77.6248413,
+              13.0068881
+            ],
+            [
+              77.5642388,
+              12.9979127
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}
