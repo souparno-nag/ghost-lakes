@@ -4,10 +4,12 @@
 // It runs the same read-only pipeline as `data:build` (`runCityPipeline`) and never calls the
 // writer, so nothing under `public/data/` or `src/cities/` changes (1.9). On success it prints
 // the lake count, coverage polygon count, each overlay id with its alignment error
-// (Requirement 13.4), `lakesTraced` and whether the headline is available.
+// (Requirement 13.4), `lakesTraced` and whether the headline is available, then one line per
+// preset with the verdict the app would show and the unrounded distance to the nearest lake.
 
 import { listCityIds, printIssues, runCityPipeline } from './city-pipeline.ts'
 import { parseCityArg } from './lib/config.ts'
+import { describePresetVerdict, presetVerdicts } from './lib/presets.ts'
 import { hasErrors, type Issue } from './lib/result.ts'
 import type { CityStats, OverlayResult } from './lib/types.ts'
 
@@ -20,6 +22,12 @@ async function checkCity(cityId: string): Promise<Issue[]> {
       `${cityId}: no errors. ${countOf(lakes.length, 'lake')}, ${countOf(coverage.length, 'coverage polygon')}. ` +
         `Old maps: ${overlays.map(describeOverlay).join(', ')}. ${describeStats(stats)}`,
     )
+    if (run.config !== null && run.config.presets.length > 0) {
+      console.log('Presets:')
+      for (const p of presetVerdicts(run.config.presets, lakes, coverage)) {
+        console.log(`  ${describePresetVerdict(p)}`)
+      }
+    }
   }
   return run.issues
 }

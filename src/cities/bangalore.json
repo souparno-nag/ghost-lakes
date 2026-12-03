@@ -20,11 +20,12 @@
     }
   ],
   "presets": [
-    { "name": "Majestic", "lngLat": [77.5722, 12.9782] },
-    { "name": "Vasanth Nagar", "lngLat": [77.5915, 12.9922] },
-    { "name": "Sampangi Rama Nagar", "lngLat": [77.5927, 12.9693] },
-    { "name": "Halasuru (Ulsoor)", "lngLat": [77.6247, 12.9779] },
-    { "name": "Richmond Town", "lngLat": [77.6016, 12.9636] }
+    { "name": "Kempegowda Bus Station, Majestic", "lngLat": [77.5721851, 12.9781847] },
+    { "name": "Sree Kanteerava Stadium", "lngLat": [77.592661, 12.9693497] },
+    { "name": "Bangalore Football Stadium, Ashok Nagar", "lngLat": [77.6114994, 12.968941] },
+    { "name": "Ulsoor Lake", "lngLat": [77.6191669, 12.9823891] },
+    { "name": "Vidhana Soudha", "lngLat": [77.5906167, 12.9797454] },
+    { "name": "Jayanagar 4th Block", "lngLat": [77.5835041, 12.9265737] }
   ],
   "dataPath": "data/bangalore"
 }
