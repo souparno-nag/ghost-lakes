@@ -9,6 +9,7 @@ import { readdir, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
+import { ATTRIBUTION_PATH, checkAttribution } from './lib/attribution.ts'
 import {
   classifyOverlay,
   cornersInBbox,
@@ -148,6 +149,9 @@ export async function runCityPipeline(cityId: string, root: string = REPO_ROOT):
   // Flood points and drains (Requirement 9): KML ingestion is not built yet, so both are empty
   // and each declared source gets a 9.3 Warning. Task 12 reads the KML here instead.
   issues.push(...pendingSourceWarnings(config))
+  // Attribution (Requirements 12.2, 12.3): runs whenever the config is valid, so one run reports
+  // every problem. Its errors block the build like any other Validation_Error.
+  issues.push(...(await runAttributionStage(config, overlays.available, root)))
   const floodPoints: FloodPoint[] = []
   const drains: Drain[] = []
   // Statistics (Requirements 10, 12.7), only when every earlier stage passed. With no errors
@@ -331,6 +335,48 @@ async function readTracedFile(
   } catch (e) {
     return fail(`the ${what} is not valid JSON: ${errorMessage(e)}`)
   }
+}
+
+// ---------------------------------------------------------------------------
+// Attribution stage (Requirements 12.2, 12.3).
+
+/**
+ * Read the Attribution_File and check that it credits every Available_Overlay id and the title
+ * of each declared flood-point or drain source. A missing file (ENOENT) is passed to
+ * `checkAttribution` as `null`, which reports the 12.3 error. Any other read failure is a 12.3
+ * error naming the repo-relative path and the error code only, never an absolute path.
+ */
+async function runAttributionStage(
+  config: CityConfig,
+  available: readonly OldMapOverlay[],
+  root: string,
+): Promise<Issue[]> {
+  let text: string | null
+  try {
+    text = await readFile(join(root, ATTRIBUTION_PATH), 'utf8')
+  } catch (e) {
+    if (errorCode(e) !== 'ENOENT') {
+      return [
+        error({
+          cityId: config.id,
+          file: ATTRIBUTION_PATH,
+          rule: '12.3',
+          message: `the attribution file ${ATTRIBUTION_PATH} could not be read (${errorCode(e)})`,
+        }),
+      ]
+    }
+    text = null
+  }
+  const sourceTitles = [config.floodPointSource, config.drainSource]
+    .filter((s): s is NonNullable<typeof s> => s !== undefined)
+    .map((s) => s.title)
+  return checkAttribution(
+    text,
+    ATTRIBUTION_PATH,
+    available.map((o) => o.id),
+    sourceTitles,
+    config.id,
+  )
 }
 
 // ---------------------------------------------------------------------------
