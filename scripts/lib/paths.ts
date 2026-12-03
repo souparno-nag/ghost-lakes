@@ -69,6 +69,38 @@ export function webImagePath(cityId: string, mapId: string): string {
   return `data/${cityId}/${webImageFileName(mapId)}`
 }
 
+/** Longest side, in pixels, of a Web_Image (Requirement 5.8). */
+export const WEB_IMAGE_MAX_SIDE_PX = 2048
+
+/**
+ * Size of the Web_Image made from an Image_File of `widthPx` × `heightPx` (Requirement 5.8).
+ *
+ * When the long side exceeds WEB_IMAGE_MAX_SIDE_PX it becomes exactly that, and the short side is
+ * scaled by the same factor and rounded with `Math.round` (never below 1 px). Otherwise the size is
+ * unchanged. This matches sharp's
+ * `resize({ width: 2048, height: 2048, fit: 'inside', withoutEnlargement: true })`, checked against
+ * sharp 0.35 on sizes including 2717 × 2348 → 2048 × 1770, portrait images and exact .5 ties
+ * (8192 × 10 → 2048 × 3), so the build output and this rule agree.
+ *
+ * Throws a RangeError unless both dimensions are integers of at least 1 px.
+ */
+export function webImageSize(widthPx: number, heightPx: number): { widthPx: number; heightPx: number } {
+  if (!isPixelCount(widthPx) || !isPixelCount(heightPx)) {
+    throw new RangeError(`webImageSize: image size must be whole pixels of at least 1, got ${widthPx} × ${heightPx}`)
+  }
+  const longSide = Math.max(widthPx, heightPx)
+  if (longSide <= WEB_IMAGE_MAX_SIDE_PX) return { widthPx, heightPx }
+  const scale = WEB_IMAGE_MAX_SIDE_PX / longSide
+  const shortSide = Math.max(1, Math.round(Math.min(widthPx, heightPx) * scale))
+  return widthPx >= heightPx
+    ? { widthPx: WEB_IMAGE_MAX_SIDE_PX, heightPx: shortSide }
+    : { widthPx: shortSide, heightPx: WEB_IMAGE_MAX_SIDE_PX }
+}
+
+function isPixelCount(n: number): boolean {
+  return Number.isInteger(n) && n >= 1
+}
+
 /** Which of the three folders exist at the start of a city's build. */
 export interface RecoveryState {
   tmpExists: boolean
