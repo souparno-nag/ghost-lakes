@@ -489,9 +489,13 @@ function readSourceSpec(s: unknown, field: string, fail: Fail): SourceSpec | nul
   if (title === null) fail('1.1', `${field} field "title" must be a non-empty string`)
   const source = readCredit(s.source, `${field} field "source"`, fail, '1.1')
   const license = readCredit(s.license, `${field} field "license"`, fail, '1.1')
-  return file !== null && title !== null && source !== null && license !== null
-    ? { file, title, source, license }
-    : null
+  // Optional dataset year, credited in stats.json (12.7). Only an integer is accepted when given.
+  const yearOk = s.year === undefined || (typeof s.year === 'number' && Number.isInteger(s.year))
+  if (!yearOk) fail('1.1', `${field} field "year" must be an integer when given`)
+  if (file === null || title === null || source === null || license === null || !yearOk) return null
+  const spec: SourceSpec = { file, title, source, license }
+  if (typeof s.year === 'number') spec.year = s.year
+  return spec
 }
 
 /**

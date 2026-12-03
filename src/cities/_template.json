@@ -27,12 +27,14 @@
     "file": "data/raw/<city-id>/<flood-points>.kml",
     "title": "Title of the flood-prone locations dataset",
     "source": "https://<dataset page>",
-    "license": "License of the dataset"
+    "license": "License of the dataset",
+    "year": 2024
   },
   "drainSource": {
     "file": "data/raw/<city-id>/<drains>.kml",
     "title": "Title of the stormwater drains dataset",
     "source": "https://<dataset page>",
-    "license": "License of the dataset"
+    "license": "License of the dataset",
+    "year": 2024
   }
 }

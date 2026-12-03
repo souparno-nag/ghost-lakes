@@ -21,6 +21,13 @@ export interface SourceSpec {
   title: string
   source: string
   license: string
+  /**
+   * Year of the dataset (e.g. the year the list was published), an integer. Optional while KML
+   * ingestion is not built. `stats.json` credits every layer with a year (Requirement 12.7):
+   * a flood-point source without one is credited with the newest `sourceYear` among its flood
+   * points, and a drain source that contributes drains must have one.
+   */
+  year?: number
 }
 
 /** One scanned historical map. Input fields only; computed fields live in `OverlayResult`. */
