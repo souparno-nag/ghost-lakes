@@ -6,8 +6,9 @@
 
 import { sortOverlays } from './config.ts'
 import { type DistanceLake, lakeDistanceM } from './distance.ts'
+import type { Issue } from './result.ts'
 import { roundNumber } from './serialize.ts'
-import type { CityStats, Drain, FloodPoint, OldMapOverlay, SourceSpec } from './types.ts'
+import type { CityStats, CleanLake, Drain, FloodPoint, OldMapOverlay, SourceSpec } from './types.ts'
 
 /** A flood point counts towards the headline when it lies within this many metres of a lake (10.3). */
 export const HEADLINE_THRESHOLD_M = 100
@@ -38,6 +39,11 @@ export interface StatsInput {
   floodPointSource?: SourceSpec
   /** The city's `drainSource`. Required, with a `year`, when `drains` is non-empty. */
   drainSource?: SourceSpec
+  /**
+   * The traced-data credit from `tracedDataSource` (ghost-map 9.5, 9.6). When given, it is
+   * written straight after the old-map credits. Omitted, the list is unchanged.
+   */
+  tracedData?: StatsSource
 }
 
 /** What `methodSentence` needs. */
@@ -147,9 +153,10 @@ export function methodSentence(input: MethodInput): string {
  *
  * 1. Each Available_Overlay, sorted by year then id, with the overlay's own year. Its lakes and
  *    coverage were traced from it, so it is credited even when its lake file was empty.
- * 2. The flood-point source, only when `floodPoints` is non-empty. Year: `floodPointSource.year`
+ * 2. The traced lakes and coverage (`tracedData`, from `tracedDataSource`), when given.
+ * 3. The flood-point source, only when `floodPoints` is non-empty. Year: `floodPointSource.year`
  *    when set, otherwise the newest `sourceYear` among the flood points.
- * 3. The drain source, only when `drains` is non-empty. Year: `drainSource.year`, which drains
+ * 4. The drain source, only when `drains` is non-empty. Year: `drainSource.year`, which drains
  *    cannot supply because they carry no year.
  *
  * A declared source that contributed no features is not a layer of the build and is left out.
@@ -159,10 +166,12 @@ export function methodSentence(input: MethodInput): string {
  * Throws a RangeError under the same conditions as `computeStats` for the two sources.
  */
 export function statsSources(
-  input: Pick<StatsInput, 'overlays' | 'floodPoints' | 'drains' | 'floodPointSource' | 'drainSource'>,
+  input: Pick<StatsInput, 'overlays' | 'floodPoints' | 'drains' | 'floodPointSource' | 'drainSource' | 'tracedData'>,
 ): StatsSource[] {
-  const { overlays, floodPoints, drains, floodPointSource, drainSource } = input
+  const { overlays, floodPoints, drains, floodPointSource, drainSource, tracedData } = input
   const sources: StatsSource[] = sortOverlays(overlays).map((o) => credit(o, o.year))
+
+  if (tracedData !== undefined) sources.push(credit(tracedData, tracedData.year))
 
   if (floodPoints.length > 0) {
     if (floodPointSource === undefined) {
@@ -187,6 +196,89 @@ export function statsSources(
   }
 
   return sources
+}
+
+/** Repo-relative path of the file that names the traced-data licence (ghost-map 9.5). */
+export const TRACED_DATA_LICENSE_PATH = 'data/LICENSE'
+
+/** The heading `data/LICENSE` must start with: the Creative Commons Attribution 4.0 text. */
+export const CC_BY_4_HEADING = 'Attribution 4.0 International'
+
+/** Title of the traced-data entry in `stats.json` `sources`. */
+export const TRACED_DATA_TITLE = 'Traced lakes and coverage'
+
+/** Short licence name written for the traced data. */
+export const TRACED_DATA_LICENSE = 'CC BY 4.0'
+
+/**
+ * What `tracedDataSource` returns: the credit, or a Validation_Error without its `cityId` (the
+ * pipeline adds it with `error({ cityId, ...issue })`). `value` is null with no issue when there
+ * are no traced lakes, because then there is no year to credit and nothing traced to credit.
+ */
+export type TracedDataResult =
+  | { value: StatsSource; issue: null }
+  | { value: null; issue: Omit<Issue, 'severity' | 'cityId'> | null }
+
+/**
+ * The `stats.json` `sources` entry for the hand-traced lakes and coverage (ghost-map 9.5, 9.6).
+ *
+ * The licence is recognised only by the first non-empty line of `data/LICENSE` being the
+ * `Attribution 4.0 International` heading of the CC BY 4.0 text. When `licenseText` is null (the
+ * file is missing) or the heading differs, the result is an issue naming `data/LICENSE`, and no
+ * entry. There is no fallback licence: the pipeline never guesses one or claims MIT
+ * (data-honesty rule 3).
+ *
+ * The entry is `{ title: "Traced lakes and coverage", source: <repoFileUrl>/data/LICENSE,
+ * license: "CC BY 4.0", year }`, with `year` the earliest `sourceYear` among `lakes`.
+ * `repoFileUrl` is the repository's blob URL on `main` with no trailing slash, e.g.
+ * `https://github.com/souparno-nag/ghost-lakes/blob/main`; a trailing slash is tolerated.
+ */
+export function tracedDataSource(
+  licenseText: string | null,
+  lakes: readonly Pick<CleanLake, 'sourceYear'>[],
+  repoFileUrl: string,
+): TracedDataResult {
+  const file = TRACED_DATA_LICENSE_PATH
+  if (licenseText === null) {
+    return {
+      value: null,
+      issue: {
+        file,
+        rule: '9.6',
+        message: `the traced-data licence file ${file} is missing; add it so the traced lakes and coverage can be credited`,
+      },
+    }
+  }
+
+  const heading = licenseText
+    .replace(/^\uFEFF/, '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find((line) => line.length > 0)
+  if (heading !== CC_BY_4_HEADING) {
+    return {
+      value: null,
+      issue: {
+        file,
+        rule: '9.6',
+        message:
+          `the licence in ${file} is not recognised: expected its first line to be "${CC_BY_4_HEADING}" ` +
+          '(the CC BY 4.0 licence text); no licence is assumed',
+      },
+    }
+  }
+
+  if (lakes.length === 0) return { value: null, issue: null }
+  const earliest = lakes.reduce((y, l) => (l.sourceYear < y ? l.sourceYear : y), lakes[0].sourceYear)
+  return {
+    value: {
+      title: TRACED_DATA_TITLE,
+      source: `${repoFileUrl.replace(/\/+$/, '')}/${file}`,
+      license: TRACED_DATA_LICENSE,
+      year: earliest,
+    },
+    issue: null,
+  }
 }
 
 /** True when the point's unrounded Lake_Distance is at most the threshold. No lakes: false. */
