@@ -23,3 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 *.aux.xml
+
+# Data pipeline staging folders (atomic swap; removed after each build)
+public/data/.tmp-*/
+public/data/.bak-*/
