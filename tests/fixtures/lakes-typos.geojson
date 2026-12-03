@@ -1,0 +1,10 @@
+{
+"type": "FeatureCollection",
+"name": "lakes-typos",
+"features": [
+{ "type": "Feature", "properties": { "fid": 1, "name": "Kere Tank", "confidence": "emedium", "exists_today": false }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 77.59, 12.96 ], [ 77.593, 12.96 ], [ 77.593, 12.963 ], [ 77.59, 12.963 ], [ 77.59, 12.96 ] ] ] } },
+{ "type": "Feature", "properties": { "fid": 2, "name": "Twin Tank", "confidence": "high", "exists_today": false }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 77.6, 12.96 ], [ 77.603, 12.96 ], [ 77.603, 12.963 ], [ 77.6, 12.963 ], [ 77.6, 12.96 ] ] ] } },
+{ "type": "Feature", "properties": { "fid": 3, "name": "Twin Tank ", "confidence": "medium", "exists_today": true }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 77.6, 12.97 ], [ 77.603, 12.97 ], [ 77.603, 12.973 ], [ 77.6, 12.973 ], [ 77.6, 12.97 ] ] ] } },
+{ "type": "Feature", "properties": { "fid": 4, "name": "Unnamed pond", "confidence": "low", "exists_today": false }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 77.61, 12.98 ], [ 77.613, 12.98 ], [ 77.613, 12.983 ], [ 77.61, 12.983 ], [ 77.61, 12.98 ] ] ] } }
+]
+}

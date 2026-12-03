@@ -1,0 +1,10 @@
+{
+"type": "FeatureCollection",
+"name": "lakes-valid",
+"features": [
+{ "type": "Feature", "properties": { "fid": 2, "name": "Island Tank", "confidence": "medium", "exists_today": false }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 77.59, 12.96 ], [ 77.596, 12.96 ], [ 77.596, 12.966 ], [ 77.59, 12.966 ], [ 77.59, 12.96 ] ], [ [ 77.592, 12.962 ], [ 77.594, 12.962 ], [ 77.594, 12.964 ], [ 77.592, 12.964 ], [ 77.592, 12.962 ] ] ] } },
+{ "type": "Feature", "properties": { "fid": 1, "name": "North Tank", "confidence": " High ", "exists_today": true }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 77.6, 12.98 ], [ 77.603, 12.98 ], [ 77.6035, 12.9815 ], [ 77.603, 12.983 ], [ 77.6, 12.983 ], [ 77.6, 12.98 ] ] ] } },
+{ "type": "Feature", "properties": { "fid": 4, "name": "   ", "confidence": "low" }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 77.585, 12.955 ], [ 77.587, 12.955 ], [ 77.5872, 12.9568 ], [ 77.5849, 12.9571 ], [ 77.585, 12.955 ] ] ] } },
+{ "type": "Feature", "properties": { "fid": 3, "name": "  East Tank  ", "confidence": "medium", "exists_today": null }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 77.610123456, 12.970123456 ], [ 77.610123456, 12.973987654 ], [ 77.614567891, 12.973987654 ], [ 77.614567891, 12.970123456 ], [ 77.610123456, 12.970123456 ] ] ] } }
+]
+}

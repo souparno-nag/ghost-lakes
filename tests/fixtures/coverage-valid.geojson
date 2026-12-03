@@ -1,0 +1,7 @@
+{
+"type": "FeatureCollection",
+"name": "coverage-valid",
+"features": [
+{ "type": "Feature", "properties": { "fid": 1 }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 77.58, 12.95 ], [ 77.62, 12.95 ], [ 77.62, 12.99 ], [ 77.58, 12.99 ], [ 77.58, 12.95 ] ] ] } }
+]
+}
