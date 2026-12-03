@@ -1,13 +1,17 @@
 // Example tests for the Map_View camera, marker and Map_Click rules (ghost-map task 4.4,
-// Requirements 1.4, 1.5, 1.6, 13.7, 14.1, 14.3). `createMapController` is driven with a plain
+// Requirements 1.4, 1.5, 1.6, 13.7, 14.1, 14.3) and the old-map image overlay (task 9.3,
+// Requirements 7.3, 7.5, 7.6). `createMapController` is driven with a plain
 // mock `MapLike` that records every call, so no WebGL, DOM or network is needed. The City_Config
 // is the bundled src/cities/bangalore.json. All positions are [lng, lat].
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import type { CityConfig } from '../src/cities/types.ts'
+import type { CityConfig, OverlayResult } from '../src/cities/types.ts'
 import type { LngLat } from '../src/lib/geo.ts'
 import {
+  HALO_LAYER_IDS,
   LIBERTY_STYLE_URL,
+  OLD_MAP_FADE_MS,
+  OLD_MAP_OPACITY,
   PLACE_ZOOM,
   cameraTargetFor,
   clickSelection,
@@ -16,7 +20,11 @@ import {
   type MapClickInfo,
   type MapCreateOptions,
   type MapLike,
+  type OldMapImage,
+  oldMapImageFor,
+  overlayImageUrl,
 } from '../src/map/mapController.ts'
+import { haloLayerSpecs } from '../src/map/layers.ts'
 import { darkStyleTransform } from '../src/map/style.ts'
 
 const config = JSON.parse(
@@ -31,6 +39,7 @@ interface MockMap extends MapLike {
   flyCalls: CameraTarget[]
   jumpCalls: CameraTarget[]
   markers: (LngLat | null)[]
+  oldMapCalls: { image: OldMapImage | null; fadeMs: number }[]
   moving: boolean
   removed: boolean
   unsubscribed: boolean
@@ -44,6 +53,7 @@ function mockMap(): MockMap {
     flyCalls: [],
     jumpCalls: [],
     markers: [],
+    oldMapCalls: [],
     moving: false,
     removed: false,
     unsubscribed: false,
@@ -58,6 +68,7 @@ function mockMap(): MockMap {
     flyTo: (target) => map.flyCalls.push(target),
     jumpTo: (target) => map.jumpCalls.push(target),
     setMarker: (lngLat) => map.markers.push(lngLat),
+    setOldMapImage: (image, fadeMs) => map.oldMapCalls.push({ image, fadeMs }),
     remove() {
       map.removed = true
     },
@@ -78,7 +89,11 @@ function setup(reducedMotion = false) {
       map.created = options
       return map
     },
-    { onMapClick: (lngLat) => clicks.push(lngLat), prefersReducedMotion: () => reducedMotion },
+    {
+      onMapClick: (lngLat) => clicks.push(lngLat),
+      prefersReducedMotion: () => reducedMotion,
+      baseUrl: '/ghost-lakes/',
+    },
   )
   return { map, clicks, controller }
 }
@@ -191,5 +206,74 @@ describe('destroy', () => {
     expect(map.removed).toBe(true)
     map.click({ lngLat: [77.59, 12.97], onCanvas: true })
     expect(clicks).toEqual([])
+  })
+})
+
+const overlays = JSON.parse(
+  readFileSync(new URL('../public/data/bangalore/overlays.json', import.meta.url), 'utf8'),
+) as OverlayResult[]
+const blr1914 = overlays[0]!
+
+describe('old-map image overlay (7.3, 7.5, 7.6)', () => {
+  it('builds the image URL from the site base and the public-relative image path', () => {
+    expect(overlayImageUrl('/', 'data/bangalore/oldmap-blr-1914.jpg')).toBe(
+      '/data/bangalore/oldmap-blr-1914.jpg',
+    )
+    expect(overlayImageUrl('/ghost-lakes', '/data/bangalore/oldmap-blr-1914.jpg')).toBe(
+      '/ghost-lakes/data/bangalore/oldmap-blr-1914.jpg',
+    )
+  })
+
+  it('pins the image to its four corners in [TL, TR, BR, BL] order as [lng, lat]', () => {
+    const image = oldMapImageFor(blr1914, '/')!
+    expect(image.id).toBe('blr-1914')
+    expect(image.url).toBe('/data/bangalore/oldmap-blr-1914.jpg')
+    expect(image.coordinates).toEqual([
+      [77.5612264, 12.9995215],
+      [77.6275012, 13.0097908],
+      [77.6363758, 12.9525168],
+      [77.5701009, 12.9422476],
+    ])
+    // TL is west of TR and north of BL: longitude first, latitude second.
+    expect(image.coordinates[0][0]).toBeLessThan(image.coordinates[1][0])
+    expect(image.coordinates[0][1]).toBeGreaterThan(image.coordinates[3][1])
+  })
+
+  it('keeps the halo layers above the image', () => {
+    const image = oldMapImageFor(blr1914, '/')!
+    expect(image.beneathLayerIds).toEqual(haloLayerSpecs().map((layer) => layer.id))
+    expect(HALO_LAYER_IDS.length).toBeGreaterThan(0)
+  })
+
+  it('gives no image for today, an unavailable overlay or one with no corners', () => {
+    expect(oldMapImageFor(null, '/')).toBeNull()
+    expect(oldMapImageFor({ ...blr1914, available: false }, '/')).toBeNull()
+    expect(oldMapImageFor({ ...blr1914, coordinates: null }, '/')).toBeNull()
+    expect(oldMapImageFor({ ...blr1914, image: null }, '/')).toBeNull()
+  })
+
+  it('an Overlay_Step fades the image in; the today step fades it out', () => {
+    const { map, controller } = setup()
+    controller.showOldMap(blr1914)
+    controller.showOldMap(null)
+    expect(map.oldMapCalls).toHaveLength(2)
+    expect(map.oldMapCalls[0]!.image!.url).toBe('/ghost-lakes/data/bangalore/oldmap-blr-1914.jpg')
+    expect(map.oldMapCalls[0]!.image!.opacity).toBe(OLD_MAP_OPACITY)
+    expect(map.oldMapCalls[0]!.fadeMs).toBe(OLD_MAP_FADE_MS)
+    expect(map.oldMapCalls[1]).toEqual({ image: null, fadeMs: OLD_MAP_FADE_MS })
+  })
+
+  it('switches without a fade when reduced motion is preferred (12.3)', () => {
+    const { map, controller } = setup(true)
+    controller.showOldMap(blr1914)
+    expect(map.oldMapCalls[0]!.fadeMs).toBe(0)
+  })
+
+  it('showing an old map moves no camera and no marker', () => {
+    const { map, controller } = setup()
+    controller.showOldMap(blr1914)
+    expect(map.flyCalls).toEqual([])
+    expect(map.jumpCalls).toEqual([])
+    expect(map.markers).toEqual([])
   })
 })

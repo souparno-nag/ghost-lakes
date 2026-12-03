@@ -6,8 +6,9 @@
 // Later tasks extend this module rather than the component: the old-map image source
 // (task 9.3) and the lake halo layers (task 10.3) add methods to `MapLike` and the controller.
 // All positions are [lng, lat] (GeoJSON order).
-import type { CityConfig } from '../cities/types.ts'
+import type { CityConfig, OverlayResult } from '../cities/types.ts'
 import type { LngLat } from '../lib/geo.ts'
+import { haloLayerSpecs } from './layers.ts'
 import { darkStyleTransform } from './style.ts'
 
 /** OpenFreeMap "liberty" vector style: free, CORS-enabled, no API key (Requirements 1.1, 1.2). */
@@ -57,7 +58,65 @@ export interface MapLike {
   jumpTo(target: CameraTarget): void
   /** Shows the Selected_Place marker at `lngLat`, or removes it when `null`. */
   setMarker(lngLat: LngLat | null): void
+  /**
+   * Shows the old-map image (`null` hides it) by fading its `raster-opacity` over `fadeMs`.
+   * The image layer goes beneath the first existing layer in `image.beneathLayerIds`, so the
+   * Lake_Layer halos stay above it. Hiding fades to 0 and then hides the layer.
+   */
+  setOldMapImage(image: OldMapImage | null, fadeMs: number): void
   remove(): void
+}
+
+/** An old-map image pinned to its four corners, as the MapLibre `image` source needs it. */
+export interface OldMapImage {
+  /** Overlay id; a change of id replaces the image source. */
+  id: string
+  url: string
+  /** [TL, TR, BR, BL], each [lng, lat]. */
+  coordinates: readonly [LngLat, LngLat, LngLat, LngLat]
+  opacity: number
+  /** Layer ids the image must sit beneath (the halo layers), first existing one wins. */
+  beneathLayerIds: readonly string[]
+}
+
+/** Opacity of a shown old map: high enough to read, low enough to see the halos and streets. */
+export const OLD_MAP_OPACITY = 0.85
+
+/** Fade between the today view and an old map; 0 when reduced motion is preferred. */
+export const OLD_MAP_FADE_MS = 600
+
+/** Halo layer ids (bottom to top), which the old-map image must stay beneath (Req 7.3). */
+export const HALO_LAYER_IDS: readonly string[] = haloLayerSpecs().map((layer) => layer.id)
+
+/**
+ * Pure: the public URL of an overlay image. `image` is relative to `public/` (it already starts
+ * with the city `dataPath`, e.g. "data/bangalore/oldmap-blr-1914.jpg"); `baseUrl` is Vite's
+ * `BASE_URL` (ends in `/`).
+ */
+export function overlayImageUrl(baseUrl: string, image: string): string {
+  const base = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`
+  return `${base}${image.replace(/^\/+/, '')}`
+}
+
+/**
+ * Pure: the image to show for a Time_Slider step's overlay, or `null` for the today step or an
+ * overlay with no image or corners.
+ */
+export function oldMapImageFor(overlay: OverlayResult | null, baseUrl: string): OldMapImage | null {
+  if (!overlay || !overlay.available || !overlay.image || !overlay.coordinates) return null
+  const [tl, tr, br, bl] = overlay.coordinates
+  return {
+    id: overlay.id,
+    url: overlayImageUrl(baseUrl, overlay.image),
+    coordinates: [
+      [tl[0], tl[1]],
+      [tr[0], tr[1]],
+      [br[0], br[1]],
+      [bl[0], bl[1]],
+    ],
+    opacity: OLD_MAP_OPACITY,
+    beneathLayerIds: HALO_LAYER_IDS,
+  }
 }
 
 export type MapFactory = (options: MapCreateOptions) => MapLike
@@ -92,13 +151,17 @@ export function cameraTargetFor(place: SelectedPlace): CameraTarget | null {
 export interface MapControllerOptions {
   /** Called with the clicked [lng, lat] for every Map_Click that selects a place. */
   onMapClick: (lngLat: LngLat) => void
-  /** Read at each camera move, so a change to the OS setting takes effect without a reload. */
+  /** Read at each camera move and fade, so a change to the OS setting needs no reload. */
   prefersReducedMotion: () => boolean
+  /** Site base URL for overlay images (Vite's `BASE_URL`). Defaults to `/`. */
+  baseUrl?: string
 }
 
 export interface MapController {
   /** Places (or clears) the marker and moves the camera for search and preset selections. */
   showPlace(place: SelectedPlace | null): void
+  /** Fades the old-map image of a Time_Slider step in, or out for the today step (`null`). */
+  showOldMap(overlay: OverlayResult | null): void
   destroy(): void
 }
 
@@ -123,6 +186,10 @@ export function createMapController(
       if (!target) return
       if (options.prefersReducedMotion()) map.jumpTo(target)
       else map.flyTo(target)
+    },
+    showOldMap(overlay) {
+      const fadeMs = options.prefersReducedMotion() ? 0 : OLD_MAP_FADE_MS
+      map.setOldMapImage(oldMapImageFor(overlay, options.baseUrl ?? '/'), fadeMs)
     },
     destroy() {
       unsubscribeClick()

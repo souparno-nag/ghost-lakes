@@ -1,9 +1,10 @@
-// Thin, effect-only Map_View (ghost-map Requirements 1.1, 1.4–1.6, 14.1, 14.3). It creates
-// the map once per city through `createMapController` and forwards the Selected_Place to it;
-// every camera, marker and click rule lives in `mapController.ts`.
+// Thin, effect-only Map_View (ghost-map Requirements 1.1, 1.4–1.6, 7.3–7.6, 14.1, 14.3). It
+// creates the map once per city through `createMapController` and forwards the Selected_Place
+// and the Time_Slider overlay to it; every camera, marker, click and image rule lives in
+// `mapController.ts`. While an old map shows, a caption names its year, title and source.
 import { useEffect, useEffectEvent, useRef } from 'react'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import type { CityConfig } from '../cities/types.ts'
+import type { CityConfig, OverlayResult } from '../cities/types.ts'
 import type { LngLat } from '../lib/geo.ts'
 import { createMaplibreMap } from './maplibreAdapter.ts'
 import {
@@ -13,9 +14,20 @@ import {
   type SelectedPlace,
 } from './mapController.ts'
 
+/** The old map currently shown, with what its caption needs. */
+export interface ShownOldMap {
+  overlay: OverlayResult
+  /** `"{year} · {title}"`, from the Time_Slider step. */
+  label: string
+  source: string
+  license: string
+}
+
 export interface MapViewProps {
   config: CityConfig
   selected: SelectedPlace | null
+  /** The selected Time_Slider step's old map, or `null` for today. */
+  oldMap?: ShownOldMap | null
   /** Receives the clicked [lng, lat]; the parent sets it as the Selected_Place with origin 'map'. */
   onMapClick: (lngLat: LngLat) => void
   /** Injected in tests; defaults to a real MapLibre map. */
@@ -34,6 +46,7 @@ function prefersReducedMotion(): boolean {
 export function MapView({
   config,
   selected,
+  oldMap = null,
   onMapClick,
   createMap = createMaplibreMap,
   className,
@@ -41,6 +54,7 @@ export function MapView({
   const containerRef = useRef<HTMLDivElement>(null)
   const controllerRef = useRef<MapController | null>(null)
   const handleMapClick = useEffectEvent((lngLat: LngLat) => onMapClick(lngLat))
+  const overlay = oldMap?.overlay ?? null
 
   useEffect(() => {
     const container = containerRef.current
@@ -48,6 +62,7 @@ export function MapView({
     const controller = createMapController(container, config, createMap, {
       onMapClick: (lngLat) => handleMapClick(lngLat),
       prefersReducedMotion,
+      baseUrl: import.meta.env.BASE_URL,
     })
     controllerRef.current = controller
     return () => {
@@ -60,5 +75,22 @@ export function MapView({
     controllerRef.current?.showPlace(selected)
   }, [selected, config, createMap])
 
-  return <div ref={containerRef} className={className ?? 'map-view'} />
+  useEffect(() => {
+    controllerRef.current?.showOldMap(overlay)
+  }, [overlay, config, createMap])
+
+  return (
+    <div className={className ?? 'map-view'}>
+      <div ref={containerRef} className="map-view__canvas" />
+      {oldMap && (
+        <p className="map-view__caption">
+          <span className="map-view__caption-label">{oldMap.label}</span>{' '}
+          <a href={oldMap.source} target="_blank" rel="noreferrer">
+            Source
+          </a>
+          , {oldMap.license}
+        </p>
+      )}
+    </div>
+  )
 }

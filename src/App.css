@@ -140,3 +140,54 @@
 .state-slot__link {
   color: var(--accent);
 }
+/* Map_View wrapper: the MapLibre canvas fills it; the old-map caption sits on top. */
+.map-view__canvas {
+  position: absolute;
+  inset: 0;
+}
+.map-view__caption {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  max-width: min(360px, calc(100% - 24px));
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  color: var(--text-strong);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.map-view__caption-label {
+  font-family: Georgia, 'Times New Roman', serif;
+}
+.map-view__caption a {
+  color: var(--accent);
+}
+/* Phone: the panel is a bottom sheet, so the caption stays at the top across the full width. */
+@media (max-width: 600px) {
+  .map-view__caption {
+    left: 8px;
+    right: 8px;
+    top: 8px;
+    max-width: none;
+  }
+}
+/* Time slider */
+.time-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.time-slider__label {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.time-slider__input {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.time-slider__value {
+  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--text-strong);
+}

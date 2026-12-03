@@ -9,10 +9,12 @@ import { formatResultCard } from './features/result-card/format.ts'
 import { PresetChips, type Preset } from './features/search/PresetChips.tsx'
 import { SearchBox } from './features/search/SearchBox.tsx'
 import { StatePlaceholder } from './features/states/StatePlaceholder.tsx'
+import { TimeSlider } from './features/time-slider/TimeSlider.tsx'
+import { TODAY_STEP_ID, sliderSteps } from './features/time-slider/steps.ts'
 import { evaluatePlace } from './lib/evaluate.ts'
 import type { LngLat } from './lib/geo.ts'
 import { selectPanel } from './lib/panel.ts'
-import { MapView } from './map/MapView.tsx'
+import { MapView, type ShownOldMap } from './map/MapView.tsx'
 import type { PlaceOrigin, SelectedPlace } from './map/mapController.ts'
 import { useCityData } from './map/useCityData.ts'
 import { useNominatimSearch } from './map/useNominatimSearch.ts'
@@ -25,6 +27,7 @@ function App() {
   const cityData = useCityData(config)
   const online = useOnlineStatus()
   const [selected, setSelected] = useState<SelectedPlace | null>(null)
+  const [stepId, setStepId] = useState<string>(TODAY_STEP_ID)
 
   const onSearchResult = useCallback((lngLat: LngLat) => setSelected({ lngLat, origin: 'search' }), [])
   const search = useNominatimSearch({ bbox: config.bbox, online, onResult: onSearchResult })
@@ -41,6 +44,14 @@ function App() {
   const onMapClick = useCallback((lngLat: LngLat) => selectPlace(lngLat, 'map'), [selectPlace])
 
   const city = cityData.kind === 'ready' ? cityData.city : null
+  const steps = useMemo(() => (city ? sliderSteps(city.overlays, city.config.oldMaps) : []), [city])
+  const oldMap = useMemo((): ShownOldMap | null => {
+    const step = steps.find((candidate) => candidate.id === stepId)
+    const source = city?.config.oldMaps.find((m) => m.id === step?.overlay?.id)
+    if (!step?.overlay || !source) return null
+    return { overlay: step.overlay, label: step.label, source: source.source, license: source.license }
+  }, [steps, stepId, city])
+
   const evaluation = useMemo(
     () => (city && selected ? evaluatePlace(selected.lngLat, city) : null),
     [city, selected],
@@ -64,7 +75,13 @@ function App() {
 
   return (
     <div className="app">
-      <MapView config={config} selected={selected} onMapClick={onMapClick} className="app__map" />
+      <MapView
+        config={config}
+        selected={selected}
+        oldMap={oldMap}
+        onMapClick={onMapClick}
+        className="app__map"
+      />
       <aside className="app__panel" aria-label={`Ghost Lakes, ${config.name}`}>
         <SearchBox
           text={search.text}
@@ -88,6 +105,7 @@ function App() {
           />
         ) : null}
         {card && <PresetChips presets={config.presets} onSelect={onPreset} />}
+        <TimeSlider steps={steps} selectedId={stepId} onSelect={setStepId} />
       </aside>
     </div>
   )
