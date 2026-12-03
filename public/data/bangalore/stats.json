@@ -1,0 +1,16 @@
+{
+  "lakesTraced": 11,
+  "floodPoints": 0,
+  "floodPointsWithin100m": 0,
+  "shareWithin100m": null,
+  "headlineAvailable": false,
+  "method": "No flood-point data has been added yet, so the share of flood-prone points within 100 m of a traced lake has not been computed. So far 11 lakes have been traced from the 1914 map \"Bangalore city map, Wagner & Debes, Leipzig (Baedeker's Indien, 1914)\".",
+  "sources": [
+    {
+      "title": "Bangalore city map, Wagner & Debes, Leipzig (Baedeker's Indien, 1914)",
+      "source": "https://commons.wikimedia.org/wiki/File:Bangalore_1914.jpg",
+      "license": "Public domain",
+      "year": 1914
+    }
+  ]
+}
