@@ -2,8 +2,9 @@
 // The caller reads `src/cities/` and the config JSON and passes them in.
 // Positions are [lng, lat]; bbox is [west, south, east, north].
 
-import { error, hasErrors, type Issue, type Result } from './result.ts'
+import { error, hasErrors, type Issue, type IssueContext, type Result, warning } from './result.ts'
 import type { BBox, CityConfig, OldMapOverlay, SourceSpec } from './types.ts'
+import type { Corners } from './worldfile.ts'
 
 /** The city template file. It holds placeholder values and is never built (Requirement 1.3, 1.7). */
 export const TEMPLATE_FILE_NAME = '_template.json'
@@ -205,6 +206,155 @@ export function parseCityArg(argv: readonly string[], knownIds: readonly string[
     }
   }
   return { value, issues: [] }
+}
+
+// ---------------------------------------------------------------------------
+// Overlay classification (Requirement 2) and the corner bbox check (5.7).
+
+/** The five input files an Old_Map_Overlay needs, in the order they are checked and listed. */
+export const OVERLAY_FILE_FIELDS = [
+  'imageFile',
+  'worldFile',
+  'controlPointFile',
+  'lakesFile',
+  'coverageFile',
+] as const
+
+export type OverlayFileField = (typeof OVERLAY_FILE_FIELDS)[number]
+
+/**
+ * The overlay's five input file paths, as written in the city config, in `OVERLAY_FILE_FIELDS`
+ * order. The IO layer checks these for existence to build the `existing` set for `classifyOverlay`.
+ */
+export function overlayInputFiles(overlay: OldMapOverlay): string[] {
+  return OVERLAY_FILE_FIELDS.map((field) => overlay[field])
+}
+
+/**
+ * How an Old_Map_Overlay's input files stand. Discriminated on `kind`:
+ *
+ * - `available`: all five input files exist (2.1). `issues` is empty. The pipeline goes on to
+ *   compute corners, alignment RMS and lakes for it.
+ * - `pending`: none of the five exist (2.2). `issues` holds one Warning naming the overlay; the
+ *   overlay is written to overlays.json with `available: false` and null computed fields.
+ * - `partial`: some but not all exist (2.3). `missing` lists the absent paths in
+ *   `OVERLAY_FILE_FIELDS` order, and `issues` holds one Validation_Error listing them.
+ *
+ * Neither `pending` nor `partial` counts as available for `requireAvailableOverlay` (2.4).
+ */
+export type OverlayClassification =
+  | { kind: 'available'; overlay: OldMapOverlay; issues: Issue[] }
+  | { kind: 'pending'; overlay: OldMapOverlay; issues: Issue[] }
+  | { kind: 'partial'; overlay: OldMapOverlay; missing: string[]; issues: Issue[] }
+
+/**
+ * Classify one overlay by which of its five input files exist (Requirements 2.1 to 2.3).
+ *
+ * `existing` holds the repo-relative paths that exist on disk. Paths are matched exactly as
+ * written in the city config (no normalisation), so the IO layer should build the set from
+ * `overlayInputFiles(overlay)`.
+ */
+export function classifyOverlay(
+  overlay: OldMapOverlay,
+  existing: ReadonlySet<string>,
+  cityId: string,
+): OverlayClassification {
+  const missingFields = OVERLAY_FILE_FIELDS.filter((field) => !existing.has(overlay[field]))
+  const label = `overlay "${overlay.id}" (${overlay.year})`
+
+  if (missingFields.length === 0) {
+    return { kind: 'available', overlay, issues: [] }
+  }
+
+  if (missingFields.length === OVERLAY_FILE_FIELDS.length) {
+    return {
+      kind: 'pending',
+      overlay,
+      issues: [
+        warning({
+          cityId,
+          rule: '2.2',
+          message:
+            `${label} is pending: none of its five input files exist yet. It is written to overlays.json ` +
+            'with available: false and stays off the time slider until all five files are added',
+        }),
+      ],
+    }
+  }
+
+  const missing = missingFields.map((field) => overlay[field])
+  const list = missingFields.map((field) => `${field} (${overlay[field]})`).join(', ')
+  return {
+    kind: 'partial',
+    overlay,
+    missing,
+    issues: [
+      error({
+        cityId,
+        rule: '2.3',
+        message:
+          `${label} has ${OVERLAY_FILE_FIELDS.length - missingFields.length} of its five input files; ` +
+          `missing: ${list}. Add the missing files, or leave out all five to keep the overlay pending`,
+      }),
+    ],
+  }
+}
+
+/**
+ * One Validation_Error (rule 2.4) when no overlay is `available`, otherwise no issues.
+ * Pass the classifications of every overlay in the city config; `ctx.file` is usually the
+ * config path.
+ */
+export function requireAvailableOverlay(
+  classifications: readonly OverlayClassification[],
+  ctx: IssueContext,
+): Issue[] {
+  if (classifications.some((c) => c.kind === 'available')) return []
+
+  const need = `at least one overlay needs all five input files (${OVERLAY_FILE_FIELDS.join(', ')})`
+  const message =
+    classifications.length === 0
+      ? `the city config lists no old-map overlays; ${need}`
+      : `no old-map overlay is available; ${need}. Found: ` +
+        classifications.map((c) => `"${c.overlay.id}" (${c.kind})`).join(', ')
+  return [error({ ...ctx, rule: '2.4', message })]
+}
+
+/** Corner names in `Corners` order. */
+export const CORNER_LABELS = ['TL', 'TR', 'BR', 'BL'] as const
+
+/**
+ * One Validation_Error (rule 5.7) per corner of an old-map image that lies outside the city
+ * `bbox`, naming the corner (TL, TR, BR or BL) and its [lng, lat]. Points on the bbox edge count
+ * as inside. `ctx.file` is usually the overlay's world file. Returns no issues when all four
+ * corners are inside.
+ */
+export function cornersInBbox(corners: Corners, bbox: BBox, ctx: IssueContext): Issue[] {
+  const issues: Issue[] = []
+  corners.forEach((corner, i) => {
+    if (inBbox(corner, bbox)) return
+    const [lng, lat] = corner
+    // Values beyond ±180 / ±90 cannot be degrees, which points to a projected CRS (e.g. metres).
+    const crsHint =
+      Math.abs(lng) > 180 || Math.abs(lat) > 90
+        ? '; these are not valid degrees, so the world file may be in a projected CRS instead of EPSG:4326'
+        : '; check the world file and that it was made against this image at its original size'
+    issues.push(
+      error({
+        ...ctx,
+        rule: '5.7',
+        message:
+          `old-map corner ${CORNER_LABELS[i]} [${formatCoord(lng)}, ${formatCoord(lat)}] lies outside ` +
+          `the city bbox [${bbox.join(', ')}]${crsHint}`,
+      }),
+    )
+  })
+  return issues
+}
+
+/** 7 dp, matching output rounding (4.7), without trailing zeros. Non-finite values print as-is. */
+function formatCoord(n: number): string {
+  return Number.isFinite(n) ? String(Number(n.toFixed(7))) : String(n)
 }
 
 // ---------------------------------------------------------------------------
