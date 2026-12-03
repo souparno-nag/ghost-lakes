@@ -301,10 +301,14 @@ function readSourceSpec(s: unknown, field: string, fail: Fail): SourceSpec | nul
 }
 
 /**
- * Read a `source` or `license` value: a wrong type is reported under `typeRule`,
- * an empty or blank string under 12.1 (every layer must be credited).
+ * Read a `source` or `license` value: a missing, empty or blank value is reported under 12.1
+ * (every layer must be credited), any other non-string under `typeRule`.
  */
 function readCredit(v: unknown, label: string, fail: Fail, typeRule: string): string | null {
+  if (v === undefined || v === null) {
+    fail('12.1', `${label} is missing; every data layer needs a source URL and a license`)
+    return null
+  }
   if (typeof v !== 'string') {
     fail(typeRule, `${label} must be a string`)
     return null
