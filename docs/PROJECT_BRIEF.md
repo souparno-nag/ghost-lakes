@@ -112,8 +112,9 @@ These rules override style preferences. Kiro must follow them in code, UI copy, 
           |
    scripts/build-data.ts  (tsx; turf; togeojson)
           v
-public/data/<city>/lakes.geojson, flood-points.geojson, drains.geojson, stats.json
-public/data/<city>/oldmap-<id>.jpg + cities/<city>.json (corner coords)
+public/data/<city>/lakes.geojson, coverage.geojson, flood-points.geojson, drains.geojson, stats.json
+public/data/<city>/oldmap-<id>.jpg (web copy) + overlays.json (corner coords, alignment RMS)
+(src/cities/<city>.json is read-only input; the pipeline never writes it)
           |
    React + MapLibre app (static)  <-- Nominatim (search), Open-Meteo (rain)
 ```
@@ -134,17 +135,23 @@ export interface CityConfig {
   presets: { name: string; lngLat: [number, number] }[];
   dataPath: string;              // "data/bengaluru"
 }
+// Hand-edited input only. Computed fields live in public/data/<city>/overlays.json (8.3).
 export interface OldMapOverlay {
   id: string;                    // "ams-1955-inset"
   title: string;                 // "US Army Map Service, Bangalore and Vicinity"
   year: number;                  // 1955
   scale: string;                 // "1:25,000"
-  image: string;                 // path under public/
-  coordinates: [[number, number], [number, number], [number, number], [number, number]]; // TL, TR, BR, BL
   source: string;                // URL
   license: string;               // "Copyright expired (US Army Map Service)"
+  imageFile: string;             // original scan in data/raw/<city>/
+  worldFile: string;             // QGIS .wld / .jgw
+  controlPointFile: string;      // QGIS .points
+  lakesFile: string;             // data/traced/<city>/lakes-<mapId>.geojson
+  coverageFile: string;          // data/traced/<city>/coverage-<mapId>.geojson
 }
 ```
+
+The full field list (including optional `floodPointSource` and `drainSource`) is in `.kiro/specs/data-pipeline/requirements.md`, Requirement 1.
 
 ## 8. Data
 
@@ -169,7 +176,7 @@ export interface OldMapOverlay {
 2. Record the residual error (RMS, metres) for the attribution page.
 3. Create a polygon layer `lakes_<mapid>` and trace each water body visible on the old map within the demo neighbourhoods. Attributes: `name` (if printed), `confidence` (`high` = clearly drawn, `medium` = partly visible, `low` = inferred). Also draw one `coverage` polygon around the area you actually checked; this is what stops the app saying "not near" for places nobody traced.
 4. Export both layers as GeoJSON (EPSG:4326, layer options `RFC7946=YES`, `COORDINATE_PRECISION=7`) to `data/traced/<city>/lakes-<mapid>.geojson` and `data/traced/<city>/coverage.geojson`.
-5. Commit the JPG and its `.jgw` world file to `data/raw/<city>/`. The pipeline computes the four overlay corners from the world file; nothing is copied by hand. World-file math: lines are A, D, B, E, C, F; `x = A·col + B·row + C`, `y = D·col + E·row + F`, where (C, F) is the centre of the top-left pixel, so the image's outer corners are at pixel (−0.5, −0.5), (W−0.5, −0.5), (W−0.5, H−0.5), (−0.5, H−0.5).
+5. Commit the JPG, its world file (`.jgw` or `.wld`) and the `.points` control-point file to `data/raw/<city>/`. The pipeline computes the four overlay corners from the world file and the original image size (read from the JPG header), computes the alignment RMS from the `.points` file, and writes both to `public/data/<city>/overlays.json`; nothing is copied by hand. It also writes a web copy of the image (sharp, long side at most 2048 px, JPEG quality 80) to `public/data/<city>/oldmap-<mapId>.jpg`; the original stays only in `data/raw/`. World-file math: lines are A, D, B, E, C, F; `x = A·col + B·row + C`, `y = D·col + E·row + F`, where (C, F) is the centre of the top-left pixel, so the image's outer corners are at pixel (−0.5, −0.5), (W−0.5, −0.5), (W−0.5, H−0.5), (−0.5, H−0.5).
 
 ### 8.3 Processed file schemas (`public/data/<city>/`)
 
@@ -190,15 +197,29 @@ interface LakeProps {
 
 `drains.geojson`: FeatureCollection of LineString: `{ id, kind: "primary" | "secondary" | "tertiary" | "unknown", source }`.
 
-`stats.json`:
+`coverage.geojson`: FeatureCollection of Polygon/MultiPolygon: `{ sourceMap, sourceYear }`. The areas actually checked on each old map.
+
+`overlays.json`: generated home of the computed overlay fields, one entry per `OldMapOverlay` in the city config, sorted by year. The pipeline never writes these back into `src/cities/<city>.json`.
+```ts
+interface OverlayResult {
+  id: string;                    // matches OldMapOverlay.id
+  available: boolean;            // false until all five input files exist
+  image: string | null;          // web copy path under public/
+  coordinates: [[number, number], [number, number], [number, number], [number, number]] | null; // TL, TR, BR, BL
+  alignmentRmsM: number | null;  // control-point RMS, metres, rounded; > 150 m prints a warning
+}
+```
+
+`stats.json` (no timestamp, so identical inputs give byte-identical output):
 ```ts
 interface CityStats {
   lakesTraced: number;
   floodPoints: number;
   floodPointsWithin100m: number;
-  shareWithin100m: number; // 0..1, rounded to 2 dp
-  method: string;          // plain-English description
-  generatedAt: string;     // ISO date
+  shareWithin100m: number | null; // 0..1, rounded to 2 dp; null when floodPoints = 0
+  headlineAvailable: boolean;     // false when no flood-point data has been added
+  method: string;                 // plain-English description
+  sources: { title: string; source: string; license: string; year: number }[];
 }
 ```
 
@@ -291,13 +312,14 @@ All state copy lives in one table (`src/content/states.ts`) so it can be tested 
 ## 12. Specs plan (create in Kiro spec mode, in this order)
 
 ### Spec 1: `data-pipeline`
-Convert traced lake GeoJSON, the traced coverage polygon and OpenCity KML into clean, validated GeoJSON in `public/data/<city>/`; compute each flood point's nearest lake and distance; write `stats.json`; compute old-map overlay corners from QGIS world files and write them into the city config; copy the old map image into `public/data/<city>/`; fail loudly on invalid geometry.
+Convert traced lake GeoJSON, the traced coverage polygon and OpenCity KML into clean, validated GeoJSON in `public/data/<city>/`; compute each flood point's nearest lake and distance; write `stats.json`; compute old-map overlay corners and alignment RMS from QGIS files and write them to `public/data/<city>/overlays.json` (city configs stay read-only); write a resized web copy of the old map image into `public/data/<city>/`; fail loudly on invalid geometry. KML flood-point and drain ingestion is optional and scheduled last; the empty flood-point/drain path is required.
 **Property tests (fast-check):**
 - Distance is never negative; it is 0 if and only if the point is inside a lake polygon.
 - Distance is symmetric under feature reordering (shuffling the lake list never changes results).
 - Moving a point farther from all lakes along a straight line away never decreases its distance (monotonicity, for a single convex lake).
 - `shareWithin100m` is always within 0..1 and equals `floodPointsWithin100m / floodPoints`.
-- Round-trip: KML → GeoJSON → KML-equivalent coordinates keeps every coordinate within 1e-7 degrees.
+- KML parser (optional): parsing a small fixture KML in `tests/fixtures/` returns every coordinate within 1e-7 degrees of the fixture values (example test, not a round trip).
+- Reproducibility: building twice on identical inputs gives byte-identical output files.
 - Every output feature has all required properties (schema check over generated inputs).
 - World-file transform round-trip: pixel → [lng, lat] → pixel returns the original pixel within 1e-6 px for any non-degenerate world file; the four corners are distinct and in TL, TR, BR, BL order (catches the classic half-pixel offset bug).
 
@@ -445,6 +467,7 @@ Open:
 Decisions:
 - 1 Dec 2026: Ghost Lakes chosen; Frankenstein category; TypeScript only; static site; OpenFreeMap + MapLibre; Nominatim + presets; Open-Meteo; Crew bot optional in a separate repo.
 - 1 Dec 2026 (judge guidance and Official Rules): Neer guide + playful system states (humour never in verdicts); open lake data + Trace-your-city guide + city template; Netlify + Netlify power for hosting, site kept up until 29 Jan 2027; Kiro breadth plan (IDE, CLI custom agent, Crew, powers, MCP); kiro-log records surprises.
+- 3 Dec 2026 (data-pipeline requirements review): first traced map is the 1914 Bangalore map (Wagner & Debes, public domain, Wikimedia Commons); the 1950s AMS overlay is optional until its files exist. Computed overlay fields (`available`, `image`, `coordinates`, `alignmentRmsM`) go to generated `public/data/<city>/overlays.json`; `src/cities/*.json` are read-only inputs. Web copy of each old map via sharp (long side ≤ 2048 px, JPEG quality 80); corners come from the original image size (2717 × 2348 px for 1914) and the world file; originals stay in `data/raw/`. Alignment RMS > 150 m is a warning, not an error. No `generatedAt` in `stats.json`, so builds are byte-identical for identical inputs. KML parser tested against a fixture in `tests/fixtures/` instead of a print/parse round trip (no KML printer). Flood-point and drain KML ingestion is optional and scheduled last; the empty flood-point/drain path and the "headline unavailable" stats are required.
 
 ## 20. Kiro breadth plan
 
