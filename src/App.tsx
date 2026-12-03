@@ -1,121 +1,95 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+// App wiring (ghost-map Requirements 2.7, 5.1, 5.8, 12.4, 13.1, 14.2). Thin: it holds state and
+// hands slices to components. Which panel shows comes from `selectPanel`, the verdict from
+// `evaluatePlace`, the card text from `formatResultCard`; no verdict, distance or copy rule
+// lives here. The Active_City comes from `src/cities/active.ts`, never from a literal.
+import { useCallback, useMemo, useState } from 'react'
+import { ACTIVE_CITY } from './cities/active.ts'
+import { ResultCard } from './features/result-card/ResultCard.tsx'
+import { formatResultCard } from './features/result-card/format.ts'
+import { PresetChips, type Preset } from './features/search/PresetChips.tsx'
+import { SearchBox } from './features/search/SearchBox.tsx'
+import { StatePlaceholder } from './features/states/StatePlaceholder.tsx'
+import { evaluatePlace } from './lib/evaluate.ts'
+import type { LngLat } from './lib/geo.ts'
+import { selectPanel } from './lib/panel.ts'
+import { MapView } from './map/MapView.tsx'
+import type { PlaceOrigin, SelectedPlace } from './map/mapController.ts'
+import { useCityData } from './map/useCityData.ts'
+import { useNominatimSearch } from './map/useNominatimSearch.ts'
+import { useOnlineStatus } from './map/useOnlineStatus.ts'
 import './App.css'
 
+const config = ACTIVE_CITY
+
 function App() {
-  const [count, setCount] = useState(0)
+  const cityData = useCityData(config)
+  const online = useOnlineStatus()
+  const [selected, setSelected] = useState<SelectedPlace | null>(null)
+
+  const onSearchResult = useCallback((lngLat: LngLat) => setSelected({ lngLat, origin: 'search' }), [])
+  const search = useNominatimSearch({ bbox: config.bbox, online, onResult: onSearchResult })
+  const { clearFailure } = search
+
+  const selectPlace = useCallback(
+    (lngLat: LngLat, origin: PlaceOrigin) => {
+      clearFailure()
+      setSelected({ lngLat, origin })
+    },
+    [clearFailure],
+  )
+  const onPreset = useCallback((preset: Preset) => selectPlace(preset.lngLat, 'preset'), [selectPlace])
+  const onMapClick = useCallback((lngLat: LngLat) => selectPlace(lngLat, 'map'), [selectPlace])
+
+  const city = cityData.kind === 'ready' ? cityData.city : null
+  const evaluation = useMemo(
+    () => (city && selected ? evaluatePlace(selected.lngLat, city) : null),
+    [city, selected],
+  )
+
+  const panel = selectPanel({
+    online,
+    data: cityData.kind === 'ready' ? 'ready' : cityData.kind === 'error' ? 'failed' : 'loading',
+    search: search.failure,
+    hasSelection: selected !== null,
+    evaluation,
+  })
+
+  const card = panel.kind === 'card' && evaluation && city ? formatResultCard(evaluation, city.config.oldMaps) : null
+  const onRetry =
+    panel.kind === 'state' && panel.retryTarget === 'data'
+      ? cityData.retry
+      : () => {
+          search.retry()
+        }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    <div className="app">
+      <MapView config={config} selected={selected} onMapClick={onMapClick} className="app__map" />
+      <aside className="app__panel" aria-label={`Ghost Lakes, ${config.name}`}>
+        <SearchBox
+          text={search.text}
+          onTextChange={search.setText}
+          onSubmit={() => {
+            search.submit()
+          }}
+          canSubmit={search.canSubmit}
+          pending={search.pending}
+          cityName={config.name}
+        />
+        {card ? (
+          <ResultCard model={card} />
+        ) : panel.kind === 'state' ? (
+          <StatePlaceholder
+            state={panel.state}
+            nextActions={panel.nextActions}
+            presets={config.presets}
+            onRetry={onRetry}
+            onPreset={onPreset}
+          />
+        ) : null}
+        {card && <PresetChips presets={config.presets} onSelect={onPreset} />}
+      </aside>
+    </div>
   )
 }
 
