@@ -18,6 +18,12 @@ export interface Issue {
   message: string
 }
 
+/**
+ * Where an issue came from: the city and, when a file is involved, its repo-relative path.
+ * Parsers take this so every Issue they return names the city and file (glossary: Validation_Error).
+ */
+export type IssueContext = Pick<Issue, 'cityId' | 'file'>
+
 export interface Result<T> {
   /** null when a blocking error prevented production. */
   value: T | null
