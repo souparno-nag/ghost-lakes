@@ -144,22 +144,24 @@ export function validateGeometry(
         read.push(position.value)
       }
 
+      // One 4.2 error per ring, naming every problem the ring has.
+      const ringProblems: string[] = []
       if (ring.length < MIN_RING_POSITIONS) {
-        fail(
-          '4.2',
-          `the ${label} has ${ring.length} position${ring.length === 1 ? '' : 's'}; a ring needs at least ` +
+        ringProblems.push(
+          `has ${ring.length} position${ring.length === 1 ? '' : 's'}; a ring needs at least ` +
             `${MIN_RING_POSITIONS} (3 corners plus a closing position equal to the first)`,
         )
-        structural = true
       }
       const first = read[0]
       const last = read[read.length - 1]
       if (ring.length >= 2 && first != null && last != null && (first[0] !== last[0] || first[1] !== last[1])) {
-        fail(
-          '4.2',
-          `the ${label} is not closed: the first position ${formatPosition(first)} differs from the last ` +
+        ringProblems.push(
+          `is not closed: the first position ${formatPosition(first)} differs from the last ` +
             `${formatPosition(last)}`,
         )
+      }
+      if (ringProblems.length > 0) {
+        fail('4.2', `the ${label} ${ringProblems.join(', and it ')}`)
         structural = true
       }
       kinkRings.push(dropRepeatedPositions(read.filter((p) => p !== null)))
