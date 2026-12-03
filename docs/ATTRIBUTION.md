@@ -45,7 +45,7 @@ The data pipeline (`npm run data:build` and `npm run data:check -- --city <id>`)
 
 ## Traced lakes and coverage (1914)
 
-**What it is.** Hand-traced outlines of the lakes shown on the 1914 map, plus one outline of the area that was checked for lakes. The project maintainer traced both in QGIS on top of the georeferenced 1914 map. Each lake has its printed name (if any), a `confidence` value (`high` = clearly drawn, `medium` = partly visible, `low` = inferred) and an `exists_today` flag.
+**What it is.** Hand-traced outlines of the lakes shown on the 1914 map, plus one outline of the area that was checked for lakes. The project maintainer traced both in QGIS on top of the georeferenced 1914 map. Each lake has its printed name (if any), a `confidence` value (`high` = clearly drawn, `medium` = partly visible, `low` = faint or cut off at the map edge) and an `exists_today` flag.
 
 **Files in this repository.**
 
