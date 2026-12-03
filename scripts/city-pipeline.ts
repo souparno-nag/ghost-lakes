@@ -19,8 +19,9 @@ import {
   sortOverlays,
   validateCityConfig,
 } from './lib/config.ts'
+import { alignmentWarning, computeAlignmentRmsM, parseControlPoints } from './lib/points.ts'
 import { error, formatIssue, hasErrors, type Issue, type Result } from './lib/result.ts'
-import type { CityConfig, OldMapOverlay, OverlayResult, WorldFileTransform } from './lib/types.ts'
+import type { CityConfig, ControlPoint, OldMapOverlay, OverlayResult, WorldFileTransform } from './lib/types.ts'
 import { computeCorners, type Corners, parseWorldFile } from './lib/worldfile.ts'
 
 /** Absolute path of the repository root (the parent of `scripts/`). */
@@ -99,21 +100,24 @@ export function printIssues(issues: readonly Issue[]): void {
 }
 
 // ---------------------------------------------------------------------------
-// Overlay stage (Requirements 2.1 to 2.6, 5.2 to 5.4, 5.7).
+// Overlay stage (Requirements 2.1 to 2.6, 5.2 to 5.4, 5.7, 6.1 to 6.5).
 
-/** Where an Available_Overlay sits: the inputs later stages need (alignment RMS) and its corners. */
+/** Where an Available_Overlay sits and how well it lines up with today's map. */
 interface OverlayPlacement {
   transform: WorldFileTransform
   /** Original image size, the one the world file was made against (5.4). */
   widthPx: number
   heightPx: number
   corners: Corners
+  /** Alignment_RMS in metres, unrounded (6.2). Rounded only when the Overlay_Result is built (6.3). */
+  alignmentRmsM: number
 }
 
 /**
  * Classify every overlay by which input files exist, place each Available_Overlay from its
- * world file and original image size, and build one Overlay_Result per overlay, sorted by
- * year then id. Collects every issue instead of stopping at the first.
+ * world file and original image size, measure its alignment error from the control-point file,
+ * and build one Overlay_Result per overlay, sorted by year then id. Collects every issue
+ * instead of stopping at the first.
  */
 async function runOverlayStage(
   config: CityConfig,
@@ -138,13 +142,14 @@ async function runOverlayStage(
       const placement = await placeOverlay(overlay, config, root)
       issues.push(...placement.issues)
       if (placement.value !== null) {
-        // 2.1: `image` is set by the web-image step (task 10), `alignmentRmsM` by task 3.
+        // 2.1: `image` is set by the web-image step (task 10).
         results.push({
           id: overlay.id,
           available: true,
           image: null,
           coordinates: placement.value.corners,
-          alignmentRmsM: null,
+          // 6.3: nearest metre. The RMS is never negative, so Math.round cannot give -0.
+          alignmentRmsM: Math.round(placement.value.alignmentRmsM),
         })
       }
     }
@@ -155,7 +160,11 @@ async function runOverlayStage(
   return { value: hasErrors(issues) ? null : results, issues }
 }
 
-/** Parse the world file, read the original image size and compute the corners (5.1 to 5.7). */
+/**
+ * Parse the world file and the control-point file, read the original image size, compute the
+ * corners (5.1 to 5.7) and the alignment RMS (6.1, 6.2, 6.4), and add the over-150 m Warning
+ * (6.5). All three inputs are read before anything stops, so one run reports every broken file.
+ */
 async function placeOverlay(
   overlay: OldMapOverlay,
   config: CityConfig,
@@ -164,14 +173,26 @@ async function placeOverlay(
   const cityId = config.id
   const transform = await readWorldFile(overlay.worldFile, cityId, root)
   const size = await readImageSize(overlay.imageFile, cityId, root)
-  const issues = [...transform.issues, ...size.issues]
+  const points = await readControlPoints(overlay.controlPointFile, cityId, root)
+  const issues = [...transform.issues, ...size.issues, ...points.issues]
   if (transform.value === null || size.value === null) return { value: null, issues }
 
   const { widthPx, heightPx } = size.value
   const corners = computeCorners(transform.value, widthPx, heightPx)
   issues.push(...cornersInBbox(corners, config.bbox, { cityId, file: overlay.worldFile }))
+  if (points.value === null) return { value: null, issues }
+
+  const rms = computeAlignmentRmsM(points.value, transform.value, widthPx, heightPx, {
+    cityId,
+    file: overlay.controlPointFile,
+  })
+  issues.push(...rms.issues)
+  if (rms.value === null) return { value: null, issues }
+
+  const tooFarOff = alignmentWarning(cityId, overlay.id, rms.value, overlay.controlPointFile)
+  if (tooFarOff !== null) issues.push(tooFarOff)
   if (hasErrors(issues)) return { value: null, issues }
-  return { value: { transform: transform.value, widthPx, heightPx, corners }, issues }
+  return { value: { transform: transform.value, widthPx, heightPx, corners, alignmentRmsM: rms.value }, issues }
 }
 
 async function readWorldFile(worldFile: string, cityId: string, root: string): Promise<Result<WorldFileTransform>> {
@@ -186,6 +207,25 @@ async function readWorldFile(worldFile: string, cityId: string, root: string): P
     }
   }
   return parseWorldFile(text, ctx)
+}
+
+async function readControlPoints(
+  controlPointFile: string,
+  cityId: string,
+  root: string,
+): Promise<Result<ControlPoint[]>> {
+  const ctx = { cityId, file: controlPointFile }
+  let text: string
+  try {
+    text = await readFile(join(root, controlPointFile), 'utf8')
+  } catch (e) {
+    // The error code only (e.g. ENOENT): the message would quote the absolute path.
+    return {
+      value: null,
+      issues: [error({ ...ctx, rule: '6.1', message: `the control-point file could not be read (${errorCode(e)})` })],
+    }
+  }
+  return parseControlPoints(text, ctx)
 }
 
 /**

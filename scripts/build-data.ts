@@ -1,7 +1,8 @@
 // CLI: `npm run data:build`. Builds every city config in `src/cities/` except the
 // template (Requirements 1.3, 13.1).
-// At this stage it runs the config and overlay stages and, for a city with no
-// Validation_Error, writes `public/data/<city>/overlays.json` with an interim writer.
+// At this stage it runs the config and overlay stages (corners and alignment RMS)
+// and, for a city with no Validation_Error, writes `public/data/<city>/overlays.json`
+// with an interim writer.
 // Task 9.4 replaces the interim writer with deterministic serialisation and the
 // atomic staging swap. Nothing under `src/cities/`, `data/raw/` or `data/traced/` is
 // ever written.
