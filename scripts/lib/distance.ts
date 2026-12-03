@@ -4,10 +4,14 @@
 // All geometry comes from turf.js (8.1). `pointToPolygonDistance` from @turf/turf 7.4.0 returns
 // a signed distance to the nearest ring edge: negative inside a polygon, positive outside, with
 // holes counted as outside, so a point in a hole gets a positive distance to the hole edge. It
-// accepts Polygon and MultiPolygon. A point exactly on an edge or vertex (exterior or hole)
-// comes back as 0 or -0. These facts were checked against the installed 7.4.0 on 3 Dec 2026.
+// accepts Polygon and MultiPolygon. A point exactly on an exterior edge or on any vertex comes
+// back as 0, -0 or a tiny negative value. A point exactly on a hole edge of a Polygon (not a
+// MultiPolygon) comes back slightly positive: 7.7e-9 m on a meridian edge and about 5 mm on a
+// parallel edge, where the geodesic edge bows away from the straight lng/lat line. Yet
+// `booleanPointInPolygon` counts that point as inside the lake, as it counts every edge. These
+// facts were checked against the installed 7.4.0 on 3 Dec 2026 (tests/distance.test.ts).
 
-import { pointToPolygonDistance } from '@turf/turf'
+import { booleanPointInPolygon, pointToPolygonDistance } from '@turf/turf'
 import type { CleanLake } from './types.ts'
 
 /** A point as `[lng, lat]` in degrees. */
@@ -27,11 +31,13 @@ export interface NearestLakeResult<L extends DistanceLake = CleanLake> {
  * The lake nearest to `point` and the Lake_Distance to it (Requirements 8.1 to 8.4).
  *
  * For each lake, `turf.pointToPolygonDistance(point, lake.geometry, { method: "geodesic",
- * units: "meters" })` gives a signed distance, which is clamped to `max(0, raw)`. So a lake that
- * contains the point scores 0, and any other lake scores the distance to its nearest edge,
- * including hole edges. The result is the lake with the smallest clamped distance; ties (equal
- * distances, such as a point inside two overlapping lakes) go to the smaller `id` in UTF-16
- * code-unit order, not locale order. Input order never affects the result (8.4).
+ * units: "meters" })` gives a signed distance, which is clamped to `max(0, raw)`, and to 0 as
+ * well when `turf.booleanPointInPolygon` puts the point inside the lake (edges included), which
+ * only changes points on a hole edge. So a lake that contains the point scores 0, and any other
+ * lake scores the distance to its nearest edge, including hole edges. The result is the lake
+ * with the smallest clamped distance; ties (equal distances, such as a point inside two
+ * overlapping lakes) go to the smaller `id` in UTF-16 code-unit order, not locale order. Input
+ * order never affects the result (8.4).
  *
  * Why the clamped value: ranking by the raw signed value would pick the lake the point is
  * deepest inside, and ranking by absolute edge distance could pick lake B when a point inside
@@ -63,8 +69,9 @@ export function nearestLakeWithDistance<L extends DistanceLake>(
           'Polygon or MultiPolygon from cleanLakes',
       )
     }
-    // max(0, raw), written so that both -0 (turf's value on an edge) and negatives give +0.
-    const distanceM = raw > 0 ? raw : 0
+    // max(0, raw), written so that both -0 (turf's value on an edge) and negatives give +0. A
+    // positive raw value is also 0 when the point is on a hole edge (see the file header).
+    const distanceM = raw > 0 && !booleanPointInPolygon(position, lake.geometry) ? raw : 0
     if (
       best === null ||
       distanceM < best.distanceM ||
