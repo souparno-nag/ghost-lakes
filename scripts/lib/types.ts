@@ -6,6 +6,7 @@ import type { LineString, MultiPolygon, Point, Polygon } from 'geojson'
 
 export type {
   CityConfig,
+  CityStats,
   OldMapOverlay,
   OverlayResult,
   SourceSpec,
@@ -76,16 +77,4 @@ export interface Drain {
   kind: 'primary' | 'secondary' | 'tertiary' | 'unknown'
   source: string
   geometry: LineString
-}
-
-/** Contents of `stats.json`. No generation timestamp, so builds stay reproducible. */
-export interface CityStats {
-  lakesTraced: number
-  floodPoints: number
-  floodPointsWithin100m: number
-  /** 0..1, rounded to 2 dp; null when floodPoints === 0. */
-  shareWithin100m: number | null
-  headlineAvailable: boolean
-  method: string
-  sources: { title: string; source: string; license: string; year: number }[]
 }

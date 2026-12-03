@@ -45,6 +45,21 @@ export interface OldMapOverlay {
   coverageFile: string
 }
 
+/**
+ * Contents of `public/data/<city>/stats.json`, written by the pipeline and read by the app.
+ * No generation timestamp, so builds stay reproducible.
+ */
+export interface CityStats {
+  lakesTraced: number
+  floodPoints: number
+  floodPointsWithin100m: number
+  /** 0..1, rounded to 2 dp; null when floodPoints === 0. */
+  shareWithin100m: number | null
+  headlineAvailable: boolean
+  method: string
+  sources: { title: string; source: string; license: string; year: number }[]
+}
+
 /** Computed placement of one overlay, written by the pipeline to `public/data/<city>/overlays.json`. */
 export interface OverlayResult {
   id: string
