@@ -472,7 +472,9 @@ The acceptance-criteria prework (classifying each criterion as PROPERTY, EXAMPLE
 
 ### Property 5: Lake distance is monotonic moving away from a convex lake
 
-*For all* single convex lake polygons and points outside the polygon, moving the point farther along the ray from the polygon centroid through the point leaves `lakeDistanceM` unchanged or larger, within a tolerance of 0.01 m.
+*For all* single convex lake polygons with every edge 1.4 km long or shorter, and points outside the polygon, moving the point farther along the ray from the polygon centroid through the point leaves `lakeDistanceM` unchanged or larger, within a tolerance of 0.01 m.
+
+The edge cap comes from turf 7.4.0. Its geodesic `pointToPolygonDistance` measures to each edge as a great-circle arc, while `booleanPointInPolygon` and GeoJSON treat the edge as a straight `[lng, lat]` line. On an edge facing the pole the arc bows outward by about L² · tan(lat) / (8 · 6371 km). A point in that gap counts as outside, and its distance shrinks as it moves outward until it crosses the arc. The bow is 9 mm for a 1.4 km edge at lat 13.15° and 72 mm for a 4 km edge (a 4 km square at `[77.6, 13.0]` breaks the property by 7 cm). The longest edge in the 1914 tracing is 711 m (bow about 2.3 mm).
 
 **Validates: Requirements 8.5**
 

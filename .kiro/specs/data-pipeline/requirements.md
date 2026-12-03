@@ -176,7 +176,7 @@ Requirements 1 to 13 are required. Requirements 14 to 16 are optional and schedu
 2. FOR ALL points and non-empty lake sets, THE Lake_Distance SHALL be greater than or equal to 0.
 3. FOR ALL points and non-empty lake sets, THE Lake_Distance SHALL equal 0 if and only if the point lies inside a lake polygon and outside its holes.
 4. FOR ALL points and non-empty lake sets, reordering the lake features SHALL leave the Lake_Distance and the nearest lake's distance unchanged.
-5. FOR ALL single convex lake polygons and points outside the polygon, moving the point farther along the ray from the polygon centroid through the point SHALL leave the Lake_Distance unchanged or larger, within a tolerance of 0.01 m.
+5. FOR ALL single convex lake polygons with every edge 1.4 km long or shorter, and points outside the polygon, moving the point farther along the ray from the polygon centroid through the point SHALL leave the Lake_Distance unchanged or larger, within a tolerance of 0.01 m. (turf.js measures geodesic distance to each edge as a great-circle arc, while the inside test treats the edge as a straight `[lng, lat]` line. On an edge facing the pole the arc bows outward by about L² · tan(lat) / (8 · 6371 km), which is under 0.01 m only for edges up to about 1.4 km at Bangalore's latitude.)
 
 ### Requirement 9: Empty flood-point and drain outputs
 
