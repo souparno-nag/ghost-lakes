@@ -1,0 +1,1021 @@
+{
+  "pbtResults": {
+    "2.2 Write property test for the world-file round trip in `tests/worldfile-roundtrip.property.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796298755355
+    },
+    "2.3 Write property test for corner ordering in `tests/corners.property.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796298756436
+    },
+    "4.5 Write property test for the lake output schema in `tests/lakes-schema.property.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796298756949
+    },
+    "7.3 Write property test for reorder invariance in `tests/distance-order.property.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796299661350
+    },
+    "7.2 Write property test for non-negative distance in `tests/distance-zero.property.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796299954753
+    },
+    "7.5 Write property test for monotonic distance in `tests/distance-monotonic.property.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796300346496
+    },
+    "7.8 Write property test for the share in `tests/stats-share.property.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796301121679
+    },
+    "9.5 Write property test for reproducible builds in `tests/reproducible.property.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796307502109
+    }
+  },
+  "executionHistory": {
+    "1.1 Create shared types and the issue model": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290696123
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290720815
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796291079854
+      }
+    ],
+    "1.2 Create the Bangalore config and the city template": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290696163
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796291101031
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796292398952
+      }
+    ],
+    "1.3 Implement config loading and validation in `scripts/lib/config.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290696205
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796291101083
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796292399588
+      }
+    ],
+    "1.4 Write unit tests for config validation in `tests/config.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290696247
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796292410221
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796293685483
+      }
+    ],
+    "1.5 Add npm scripts, the sharp dependency, `.gitignore` entries and the entry-point skeletons": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290696321
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796292410291
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796293686316
+      }
+    ],
+    "2.1 Implement `scripts/lib/worldfile.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290696362
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796293694684
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796294202226
+      }
+    ],
+    "2.2 Write property test for the world-file round trip in `tests/worldfile-roundtrip.property.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290696404
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796294209762
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796295280385
+      }
+    ],
+    "2.3 Write property test for corner ordering in `tests/corners.property.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290696447
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796294210370
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796295280467
+      }
+    ],
+    "2.4 Create the world-file fixture and write unit tests in `tests/worldfile.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290696488
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796294211395
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796295281412
+      }
+    ],
+    "2.5 Implement overlay classification and the corner bbox check": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290696530
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796294211484
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796295282415
+      }
+    ],
+    "2.6 Write unit tests for classification in `tests/overlays.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290696564
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796295298590
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796295940119
+      }
+    ],
+    "2.7 Wire overlays into the pipeline and write `overlays.json`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290696605
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796295298670
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796295940683
+      }
+    ],
+    "3.1 Implement `scripts/lib/points.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290696647
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796295950001
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796296198768
+      }
+    ],
+    "3.2 Create control-point fixtures and write unit tests in `tests/points.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290696689
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796296208081
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796296503596
+      }
+    ],
+    "3.3 Wire the RMS into `scripts/city-pipeline.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290696735
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796296208678
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796296504162
+      }
+    ],
+    "4.1 Implement `scripts/lib/geometry.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290696771
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796296525276
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796297051956
+      }
+    ],
+    "4.2 Write unit tests for geometry in `tests/geometry.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290696814
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796297058574
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796297509235
+      }
+    ],
+    "4.3 Implement `scripts/lib/lakes.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290696852
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796297059130
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796297509650
+      }
+    ],
+    "4.4 Create lake fixtures and write unit tests in `tests/lakes.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290696885
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796297527578
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796298269583
+      }
+    ],
+    "4.5 Write property test for the lake output schema in `tests/lakes-schema.property.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290696923
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796297528502
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796298269994
+      }
+    ],
+    "4.6 Wire lakes and coverage into the pipeline": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290696962
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796297529105
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796298270560
+      }
+    ],
+    "5. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290697005
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796298277560
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796298793699
+      }
+    ],
+    "6.1 Implement and wire the empty path": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290697074
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796298800717
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796299068389
+      }
+    ],
+    "6.2 Write unit tests for the empty path in `tests/sources.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290697119
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796299074534
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796299409592
+      }
+    ],
+    "7.1 Implement `scripts/lib/distance.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290697162
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796299075222
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796299409744
+      }
+    ],
+    "7.2 Write property test for non-negative distance in `tests/distance-zero.property.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290697219
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796299430330
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796300483098
+      }
+    ],
+    "7.3 Write property test for reorder invariance in `tests/distance-order.property.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290697264
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796299430790
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796300483446
+      }
+    ],
+    "7.4 Write unit tests for nearest-lake rules in `tests/distance.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290697302
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796299430856
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796300484165
+      }
+    ],
+    "7.5 Write property test for monotonic distance in `tests/distance-monotonic.property.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290697350
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796299430962
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796300484983
+      }
+    ],
+    "7.6 Implement `scripts/lib/stats.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290697394
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796299431181
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796300485799
+      }
+    ],
+    "7.7 Write unit tests for statistics in `tests/stats.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290697439
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796300508985
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796301241431
+      }
+    ],
+    "7.8 Write property test for the share in `tests/stats-share.property.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290697486
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796300509082
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796301242564
+      }
+    ],
+    "7.9 Wire statistics into the pipeline": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290697529
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796300509249
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796301243128
+      }
+    ],
+    "8.1 Create `docs/ATTRIBUTION.md`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290697582
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796301257826
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796302047621
+      }
+    ],
+    "8.2 Implement `scripts/lib/attribution.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290697638
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796301257917
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796302047924
+      }
+    ],
+    "8.3 Write unit tests for the attribution check in `tests/attribution.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290697681
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796302057247
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796302184565
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796306619518
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796306790870
+      }
+    ],
+    "8.4 Wire the attribution check into the pipeline": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290697734
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796302057553
+      },
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796302184630
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796306620565
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796306791566
+      }
+    ],
+    "9.1 Implement `scripts/lib/serialize.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290697769
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796306811420
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796307018449
+      }
+    ],
+    "9.2 Implement `scripts/lib/paths.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290697806
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796306812338
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796307019307
+      }
+    ],
+    "9.3 Write unit tests for serialisation and recovery in `tests/serialize.test.ts` and `tests/paths.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290697844
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796307031298
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796307304077
+      }
+    ],
+    "9.4 Replace the interim writer with the atomic staging swap": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290697880
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796307031853
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796307304600
+      }
+    ],
+    "9.5 Write property test for reproducible builds in `tests/reproducible.property.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290697927
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796307319909
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796307571619
+      }
+    ],
+    "9.6 Write CLI and reproducibility smoke tests in `tests/cli.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290697971
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796307319986
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796307572452
+      }
+    ],
+    "10.1 Add the resize rule": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290698012
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796307581694
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796307697733
+      }
+    ],
+    "10.2 Write unit tests for the resize rule in `tests/web-image.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290698048
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796307707907
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796307895706
+      }
+    ],
+    "10.3 Generate the Web_Image in the build": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290698089
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796307708282
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796307896532
+      }
+    ],
+    "11. Checkpoint - Real build for Bangalore and commit the outputs": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290698128
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796307903419
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796307996853
+      }
+    ],
+    "12.1 Create the KML fixture and implement `parseKml` in `scripts/lib/kml.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290698171
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796308325233
+      }
+    ],
+    "12.2 Write the KML fixture test in `tests/kml.property.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290698214
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796308331849
+      }
+    ],
+    "12.3 Implement `kmlToFloodPoints` in `scripts/lib/kml.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290698252
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796308331914
+      }
+    ],
+    "12.4 Write unit tests for flood-point ingestion in `tests/flood-points.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290698288
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796308332100
+      }
+    ],
+    "12.5 Implement `kmlToDrains` in `scripts/lib/kml.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290698327
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796308332401
+      }
+    ],
+    "12.6 Write unit tests for drain ingestion in `tests/drains.test.ts`": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290698363
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796308332464
+      }
+    ],
+    "12.7 Wire KML ingestion into the pipeline": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290698432
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796308332668
+      }
+    ],
+    "13. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796290698470
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796308337444
+      },
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796308434375
+      }
+    ],
+    "1. Types, city config, config validation and npm scripts": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796293686354
+      }
+    ],
+    "2. World file, corners and overlay results": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796295940727
+      }
+    ],
+    "3. Control points and alignment RMS": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796296504194
+      }
+    ],
+    "4. Geometry validation, lake cleaning and coverage": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796298270612
+      }
+    ],
+    "6. Empty flood-point and drain outputs": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796299409668
+      }
+    ],
+    "7. Lake distance and statistics": [
+      {
+        "executionId": "47beb972-f440-4ad4-b78b-373531ceb629",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796301243192
+      }
+    ],
+    "8. Attribution file and attribution check": [
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796306791639
+      }
+    ],
+    "9. Deterministic serialisation and atomic write": [
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796307572506
+      }
+    ],
+    "10. Web image resize": [
+      {
+        "executionId": "69d076e3-2f2e-48d3-8119-26287497fd41",
+        "chatSessionId": "sess_eada3c41-5767-42b6-971b-5a60930c456d",
+        "timestamp": 1796307896584
+      }
+    ]
+  }
+}
