@@ -231,6 +231,15 @@ export function overlayInputFiles(overlay: OldMapOverlay): string[] {
 }
 
 /**
+ * Overlays sorted by ascending `year`, then by `id` (Requirement 2.5). Ids compare by UTF-16
+ * code unit, not by locale, so the order is the same on every machine. Returns a new array and
+ * leaves the input untouched.
+ */
+export function sortOverlays<T extends Pick<OldMapOverlay, 'id' | 'year'>>(overlays: readonly T[]): T[] {
+  return [...overlays].sort((x, y) => x.year - y.year || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0))
+}
+
+/**
  * How an Old_Map_Overlay's input files stand. Discriminated on `kind`:
  *
  * - `available`: all five input files exist (2.1). `issues` is empty. The pipeline goes on to

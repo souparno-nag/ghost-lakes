@@ -1,8 +1,8 @@
 // CLI: `npm run data:check -- --city <id>`. Runs every pipeline validation for one
 // city and writes no files (Requirement 13.2). A missing or unknown `--city` prints
 // the known city ids and exits non-zero (Requirement 13.3).
-// At this stage it validates the city config only; later tasks add the lake,
-// coverage and alignment checks and the full summary (Requirement 13.4).
+// At this stage it validates the city config and the old-map overlays; later tasks
+// add the lake, coverage and alignment checks and the full summary (Requirement 13.4).
 
 import { listCityIds, printIssues, runCityPipeline } from './city-pipeline.ts'
 import { parseCityArg } from './lib/config.ts'
@@ -11,11 +11,9 @@ import { hasErrors, type Issue } from './lib/result.ts'
 async function checkCity(cityId: string): Promise<Issue[]> {
   const run = await runCityPipeline(cityId)
   printIssues(run.issues)
-  if (!hasErrors(run.issues) && run.config !== null) {
-    const overlayIds = run.config.oldMaps.map((o) => o.id)
-    console.log(
-      `${cityId}: config valid. Old maps declared: ${overlayIds.length > 0 ? overlayIds.join(', ') : 'none'}.`,
-    )
+  if (!hasErrors(run.issues) && run.overlays !== null) {
+    const overlays = run.overlays.map((o) => `${o.id} (${o.available ? 'available' : 'pending'})`).join(', ')
+    console.log(`${cityId}: no errors. Old maps: ${overlays}.`)
   }
   return run.issues
 }

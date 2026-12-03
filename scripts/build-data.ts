@@ -1,15 +1,53 @@
 // CLI: `npm run data:build`. Builds every city config in `src/cities/` except the
 // template (Requirements 1.3, 13.1).
-// At this stage it loads and validates each config and reports issues; no output
-// files are written yet. Tasks 2.7 onward add an interim writer, and task 9.4
-// replaces it with the atomic staging swap. Nothing under `src/cities/` is ever written.
+// At this stage it runs the config and overlay stages and, for a city with no
+// Validation_Error, writes `public/data/<city>/overlays.json` with an interim writer.
+// Task 9.4 replaces the interim writer with deterministic serialisation and the
+// atomic staging swap. Nothing under `src/cities/`, `data/raw/` or `data/traced/` is
+// ever written.
 
-import { CITIES_DIR, listCityIds, printIssues, runCityPipeline } from './city-pipeline.ts'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import {
+  CITIES_DIR,
+  type CityPipelineResult,
+  listCityIds,
+  printIssues,
+  REPO_ROOT,
+  runCityPipeline,
+} from './city-pipeline.ts'
 import { hasErrors, type Issue } from './lib/result.ts'
 
-async function buildCity(cityId: string): Promise<Issue[]> {
+/** Repo-relative folder that holds one Output_Directory per city. */
+const OUTPUT_ROOT = 'public/data'
+
+interface BuildOutcome {
+  issues: Issue[]
+  /** Repo-relative paths written for the city; empty when it had errors. */
+  written: string[]
+}
+
+async function buildCity(cityId: string): Promise<BuildOutcome> {
   const run = await runCityPipeline(cityId)
-  return run.issues
+  if (hasErrors(run.issues)) return { issues: run.issues, written: [] }
+  return { issues: run.issues, written: await writeOutputs(run) }
+}
+
+/**
+ * Interim writer: plain `JSON.stringify` with a 2-space indent and a trailing newline, straight
+ * into `public/data/<city>/`. Called only for a city with no Validation_Error.
+ */
+async function writeOutputs(run: CityPipelineResult): Promise<string[]> {
+  if (run.overlays === null) {
+    // runCityPipeline sets overlays to null only alongside a Validation_Error.
+    throw new Error(`${run.cityId}: no overlay results despite no Validation_Error`)
+  }
+  const dir = `${OUTPUT_ROOT}/${run.cityId}`
+  await mkdir(join(REPO_ROOT, dir), { recursive: true })
+
+  const file = `${dir}/overlays.json`
+  await writeFile(join(REPO_ROOT, file), `${JSON.stringify(run.overlays, null, 2)}\n`, 'utf8')
+  return [file]
 }
 
 async function main(): Promise<void> {
@@ -22,13 +60,13 @@ async function main(): Promise<void> {
 
   const failed: string[] = []
   for (const cityId of cityIds) {
-    const issues = await buildCity(cityId)
+    const { issues, written } = await buildCity(cityId)
     printIssues(issues)
     if (hasErrors(issues)) {
       failed.push(cityId)
       console.error(`${cityId}: failed with ${count(issues, 'error')} error(s); nothing written.`)
     } else {
-      console.log(`${cityId}: config valid, ${count(issues, 'warning')} warning(s). No output files are written yet.`)
+      console.log(`${cityId}: built with ${count(issues, 'warning')} warning(s). Wrote ${written.join(', ')}.`)
     }
   }
 

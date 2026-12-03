@@ -5,12 +5,23 @@
 // Issue file paths are repo-relative with forward slashes, so messages carry no
 // machine-specific paths.
 
-import { readdir, readFile } from 'node:fs/promises'
+import { readdir, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { loadCityIds, validateCityConfig } from './lib/config.ts'
-import { error, formatIssue, type Issue } from './lib/result.ts'
-import type { CityConfig } from './lib/types.ts'
+import sharp from 'sharp'
+import {
+  classifyOverlay,
+  cornersInBbox,
+  loadCityIds,
+  type OverlayClassification,
+  overlayInputFiles,
+  requireAvailableOverlay,
+  sortOverlays,
+  validateCityConfig,
+} from './lib/config.ts'
+import { error, formatIssue, hasErrors, type Issue, type Result } from './lib/result.ts'
+import type { CityConfig, OldMapOverlay, OverlayResult, WorldFileTransform } from './lib/types.ts'
+import { computeCorners, type Corners, parseWorldFile } from './lib/worldfile.ts'
 
 /** Absolute path of the repository root (the parent of `scripts/`). */
 export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -19,8 +30,8 @@ export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
 export const CITIES_DIR = 'src/cities'
 
 /**
- * What one pipeline run produced for a city. Later tasks add the output
- * contents (overlays, lakes, coverage, flood points, drains, stats).
+ * What one pipeline run produced for a city. Later tasks add the other output
+ * contents (lakes, coverage, flood points, drains, stats).
  */
 export interface CityPipelineResult {
   cityId: string
@@ -28,6 +39,12 @@ export interface CityPipelineResult {
   configFile: string
   /** The validated config, or null when it failed to load or validate. */
   config: CityConfig | null
+  /**
+   * The contents of `overlays.json`: one Overlay_Result per Old_Map_Overlay, sorted by year
+   * then id (Requirements 2.5, 2.6). Null when the config is invalid or the overlay stage
+   * reported a Validation_Error, so a non-null value is always complete.
+   */
+  overlays: OverlayResult[] | null
   /** Every Validation_Error and Warning found, in the order the stages ran. */
   issues: Issue[]
 }
@@ -44,6 +61,7 @@ export async function runCityPipeline(cityId: string, root: string = REPO_ROOT):
     cityId,
     configFile,
     config: null,
+    overlays: null,
     issues: [error({ cityId, file: configFile, rule: '1.1', message })],
   })
 
@@ -63,7 +81,13 @@ export async function runCityPipeline(cityId: string, root: string = REPO_ROOT):
   }
 
   const validated = validateCityConfig(parsed, configFile)
-  return { cityId, configFile, config: validated.value, issues: validated.issues }
+  const config = validated.value
+  const issues = [...validated.issues]
+  if (config === null) return { cityId, configFile, config, overlays: null, issues }
+
+  const overlays = await runOverlayStage(config, configFile, root)
+  issues.push(...overlays.issues)
+  return { cityId, configFile, config, overlays: overlays.value, issues }
 }
 
 /** Print each issue with `formatIssue`: errors to stderr, warnings with `console.warn`. */
@@ -72,6 +96,154 @@ export function printIssues(issues: readonly Issue[]): void {
     if (issue.severity === 'error') console.error(formatIssue(issue))
     else console.warn(formatIssue(issue))
   }
+}
+
+// ---------------------------------------------------------------------------
+// Overlay stage (Requirements 2.1 to 2.6, 5.2 to 5.4, 5.7).
+
+/** Where an Available_Overlay sits: the inputs later stages need (alignment RMS) and its corners. */
+interface OverlayPlacement {
+  transform: WorldFileTransform
+  /** Original image size, the one the world file was made against (5.4). */
+  widthPx: number
+  heightPx: number
+  corners: Corners
+}
+
+/**
+ * Classify every overlay by which input files exist, place each Available_Overlay from its
+ * world file and original image size, and build one Overlay_Result per overlay, sorted by
+ * year then id. Collects every issue instead of stopping at the first.
+ */
+async function runOverlayStage(
+  config: CityConfig,
+  configFile: string,
+  root: string,
+): Promise<Result<OverlayResult[]>> {
+  const cityId = config.id
+  const issues: Issue[] = []
+  const classifications: OverlayClassification[] = []
+  const results: OverlayResult[] = []
+
+  for (const overlay of sortOverlays(config.oldMaps)) {
+    const existing = await existingFiles(overlayInputFiles(overlay), root)
+    const classification = classifyOverlay(overlay, existing, cityId)
+    classifications.push(classification)
+    issues.push(...classification.issues)
+
+    if (classification.kind === 'pending') {
+      // 2.2: written with available: false and every computed field null.
+      results.push({ id: overlay.id, available: false, image: null, coordinates: null, alignmentRmsM: null })
+    } else if (classification.kind === 'available') {
+      const placement = await placeOverlay(overlay, config, root)
+      issues.push(...placement.issues)
+      if (placement.value !== null) {
+        // 2.1: `image` is set by the web-image step (task 10), `alignmentRmsM` by task 3.
+        results.push({
+          id: overlay.id,
+          available: true,
+          image: null,
+          coordinates: placement.value.corners,
+          alignmentRmsM: null,
+        })
+      }
+    }
+    // A partial overlay already carries its 2.3 error and gets no result.
+  }
+
+  issues.push(...requireAvailableOverlay(classifications, { cityId, file: configFile }))
+  return { value: hasErrors(issues) ? null : results, issues }
+}
+
+/** Parse the world file, read the original image size and compute the corners (5.1 to 5.7). */
+async function placeOverlay(
+  overlay: OldMapOverlay,
+  config: CityConfig,
+  root: string,
+): Promise<Result<OverlayPlacement>> {
+  const cityId = config.id
+  const transform = await readWorldFile(overlay.worldFile, cityId, root)
+  const size = await readImageSize(overlay.imageFile, cityId, root)
+  const issues = [...transform.issues, ...size.issues]
+  if (transform.value === null || size.value === null) return { value: null, issues }
+
+  const { widthPx, heightPx } = size.value
+  const corners = computeCorners(transform.value, widthPx, heightPx)
+  issues.push(...cornersInBbox(corners, config.bbox, { cityId, file: overlay.worldFile }))
+  if (hasErrors(issues)) return { value: null, issues }
+  return { value: { transform: transform.value, widthPx, heightPx, corners }, issues }
+}
+
+async function readWorldFile(worldFile: string, cityId: string, root: string): Promise<Result<WorldFileTransform>> {
+  const ctx = { cityId, file: worldFile }
+  let text: string
+  try {
+    text = await readFile(join(root, worldFile), 'utf8')
+  } catch (e) {
+    return {
+      value: null,
+      issues: [error({ ...ctx, rule: '5.1', message: `the world file could not be read (${errorCode(e)})` })],
+    }
+  }
+  return parseWorldFile(text, ctx)
+}
+
+/**
+ * The original image size in pixels, read from the image header with sharp (5.2). This is the
+ * stored size: EXIF orientation is not applied, matching QGIS, whose georeferencer reads the
+ * image through GDAL without rotating it.
+ */
+async function readImageSize(
+  imageFile: string,
+  cityId: string,
+  root: string,
+): Promise<Result<{ widthPx: number; heightPx: number }>> {
+  const fail = (message: string): Result<{ widthPx: number; heightPx: number }> => ({
+    value: null,
+    issues: [error({ cityId, file: imageFile, rule: '5.2', message })],
+  })
+
+  const absPath = join(root, imageFile)
+  let width: unknown
+  let height: unknown
+  try {
+    const metadata = await sharp(absPath).metadata()
+    width = metadata.width
+    height = metadata.height
+  } catch (e) {
+    // sharp's messages can quote the absolute path; swap it for the repo-relative one.
+    const reason = errorMessage(e).split(absPath).join(imageFile)
+    return fail(`the image width and height could not be read from the image header (${reason})`)
+  }
+
+  if (!isPixelCount(width) || !isPixelCount(height)) {
+    return fail(
+      `the image header gave no usable width and height (got ${String(width)} × ${String(height)}); ` +
+        'the old-map corners need the original image size in whole pixels',
+    )
+  }
+  return { value: { widthPx: width, heightPx: height }, issues: [] }
+}
+
+/**
+ * The subset of `paths` (repo-relative, exactly as written in the city config) that exist as
+ * regular files under `root`. A path that cannot be checked counts as missing.
+ */
+async function existingFiles(paths: readonly string[], root: string): Promise<Set<string>> {
+  const checked = await Promise.all(paths.map(async (path) => ((await isFile(join(root, path))) ? path : null)))
+  return new Set(checked.filter((path): path is string => path !== null))
+}
+
+async function isFile(absPath: string): Promise<boolean> {
+  try {
+    return (await stat(absPath)).isFile()
+  } catch {
+    return false
+  }
+}
+
+function isPixelCount(n: unknown): n is number {
+  return typeof n === 'number' && Number.isInteger(n) && n >= 1
 }
 
 function errorMessage(e: unknown): string {
