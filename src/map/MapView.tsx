@@ -34,6 +34,8 @@ export interface MapViewProps {
   coverage?: readonly CityCoverage[] | null
   /** Height of the mobile bottom sheet over the map, or 0 on larger screens. */
   bottomPadding?: number
+  /** Desktop rail width plus its 24 px left gap, or 0 on phones. */
+  desktopLeftPadding?: number
   selected: SelectedPlace | null
   /** The selected Time_Slider step's old map, or `null` for today. */
   oldMap?: ShownOldMap | null
@@ -66,6 +68,7 @@ export function MapView({
   config,
   coverage = null,
   bottomPadding = 0,
+  desktopLeftPadding = 0,
   selected,
   oldMap = null,
   halos = null,
@@ -99,12 +102,12 @@ export function MapView({
   }, [config, createMap])
 
   useEffect(() => {
-    if (coverage) controllerRef.current?.fitCoverage(coverage, bottomPadding)
-  }, [coverage, bottomPadding, config, createMap])
+    if (coverage) controllerRef.current?.fitCoverage(coverage, bottomPadding, desktopLeftPadding)
+  }, [coverage, bottomPadding, desktopLeftPadding, config, createMap])
 
   useEffect(() => {
-    controllerRef.current?.showPlace(selected)
-  }, [selected, config, createMap])
+    controllerRef.current?.showPlace(selected, desktopLeftPadding)
+  }, [selected, desktopLeftPadding, config, createMap])
 
   useEffect(() => {
     controllerRef.current?.showOldMap(overlay, oldMapOpacity)

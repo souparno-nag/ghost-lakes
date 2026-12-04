@@ -108,10 +108,10 @@ export function adaptMaplibreMap(map: maplibregl.Map): MapLike {
     },
     isMoving: () => map.isMoving(),
     flyTo: (target) => {
-      map.flyTo({ center: toTuple(target.center), zoom: target.zoom })
+      map.flyTo({ center: toTuple(target.center), zoom: target.zoom, padding: target.padding })
     },
     jumpTo: (target) => {
-      map.jumpTo({ center: toTuple(target.center), zoom: target.zoom })
+      map.jumpTo({ center: toTuple(target.center), zoom: target.zoom, padding: target.padding })
     },
     fitBounds: (bounds, padding) => {
       latestFit = { bounds, padding }
@@ -157,17 +157,7 @@ export function adaptMaplibreMap(map: maplibregl.Map): MapLike {
   }
 
   function applyFit(bounds: CoverageBounds, padding: number | MapPadding) {
-    const options =
-      typeof padding === 'number'
-        ? { padding, duration: 0 }
-        : {
-            padding: padding.top,
-            // MapLibre applies the fit offset symmetrically while calculating the camera. A
-            // quarter of the covered height shifts the fitted bounds by half that height,
-            // centring them in the visible area above the sheet.
-            offset: [0, -(padding.bottom - padding.top) / 4] as [number, number],
-            duration: 0,
-          }
+    const options = { padding, duration: 0 }
     map.fitBounds([toTuple(bounds[0]), toTuple(bounds[1])], options)
   }
 

@@ -201,6 +201,13 @@ describe('initial camera (1.1, 1.4)', () => {
     expect(map.fitBoundsCalls[0]!.padding).toEqual({ top: 40, right: 40, bottom: 360, left: 40 })
   })
 
+  it('uses the desktop rail width plus gap as asymmetric left padding', () => {
+    const { map, controller } = setup()
+    controller.fitCoverage(tracedCoverage, 0, 404)
+    expect(coverageFitPadding(0, 404)).toEqual({ top: 40, right: 40, bottom: 40, left: 404 })
+    expect(map.fitBoundsCalls[0]!.padding).toEqual({ top: 40, right: 40, bottom: 40, left: 404 })
+  })
+
   it('does not fit bounds when no coverage polygons loaded', () => {
     const { map, controller } = setup()
     controller.fitCoverage([])
@@ -224,6 +231,12 @@ describe('search and preset selections move the camera (1.5, 1.6)', () => {
     expect(target!.center[0]).toBe(77.6191669) // lng (≈77 in Bengaluru)
     expect(target!.center[1]).toBe(12.9823891) // lat (≈13 in Bengaluru)
     expect(map.markers).toEqual([[77.6191669, 12.9823891]])
+  })
+
+  it('applies the desktop rail padding to a selection flight', () => {
+    const { map, controller } = setup()
+    controller.showPlace({ lngLat: majestic.lngLat, origin: 'preset' }, 404)
+    expect(map.flyCalls[0]!.padding).toEqual({ top: 0, right: 0, bottom: 0, left: 404 })
   })
 
   it('uses an instant jump instead of a flight when reduced motion is preferred (12.3)', () => {

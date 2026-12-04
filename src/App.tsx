@@ -40,6 +40,7 @@ function App() {
   const [selected, setSelected] = useState<SelectedPlace | null>(null)
   const [sliderPosition, setSliderPosition] = useState(0)
   const [bottomSheetHeight, setBottomSheetHeight] = useState(0)
+  const [desktopRailPadding, setDesktopRailPadding] = useState(0)
   const [aboutOpen, setAboutOpen] = useState(false)
   const [introDismissed, setIntroDismissed] = useState(() => introWasSeen(browserIntroStorage()))
   const dismissIntro = useCallback(() => {
@@ -53,7 +54,9 @@ function App() {
     if (!panel) return
     const update = () => {
       const mobile = window.matchMedia('(max-width: 599px)').matches
+      const panelWidth = Math.ceil(panel.getBoundingClientRect().width)
       setBottomSheetHeight(mobile ? Math.ceil(panel.getBoundingClientRect().height) : 0)
+      setDesktopRailPadding(mobile ? 0 : panelWidth + 24)
     }
     update()
     const observer = new ResizeObserver(update)
@@ -235,6 +238,7 @@ function App() {
         config={config}
         coverage={city?.coverage ?? null}
         bottomPadding={bottomSheetHeight}
+        desktopLeftPadding={desktopRailPadding}
         selected={selected}
         oldMap={oldMap}
         halos={halos}

@@ -61,6 +61,7 @@ export interface MapClickInfo {
 export interface CameraTarget {
   center: LngLat
   zoom: number
+  padding?: MapPadding
 }
 
 /** Coverage extent as southwest and northeast [lng, lat] corners. */
@@ -73,14 +74,17 @@ export interface MapPadding {
 }
 /** Padding around the traced coverage when it becomes available. */
 export const COVERAGE_FIT_PADDING_PX = 40
-/** Base map padding plus room for an overlaid mobile bottom sheet. */
-export function coverageFitPadding(bottomSheetHeight: number): number | MapPadding {
-  if (bottomSheetHeight <= 0) return COVERAGE_FIT_PADDING_PX
+/** Base map padding plus room for either desktop rail or mobile bottom sheet. */
+export function coverageFitPadding(
+  bottomSheetHeight: number,
+  desktopLeftPadding = 0,
+): number | MapPadding {
+  if (bottomSheetHeight <= 0 && desktopLeftPadding <= 0) return COVERAGE_FIT_PADDING_PX
   return {
     top: COVERAGE_FIT_PADDING_PX,
     right: COVERAGE_FIT_PADDING_PX,
-    bottom: COVERAGE_FIT_PADDING_PX + bottomSheetHeight,
-    left: COVERAGE_FIT_PADDING_PX,
+    bottom: COVERAGE_FIT_PADDING_PX + Math.max(0, bottomSheetHeight),
+    left: desktopLeftPadding > 0 ? desktopLeftPadding : COVERAGE_FIT_PADDING_PX,
   }
 }
 
@@ -241,9 +245,17 @@ export function clickSelection(click: MapClickInfo, mapIsMoving: boolean): LngLa
 }
 
 /** Pure: where the camera goes for a place, or `null` when it must stay put (map clicks, Req 14.3). */
-export function cameraTargetFor(place: SelectedPlace): CameraTarget | null {
+export function cameraTargetFor(place: SelectedPlace, desktopLeftPadding = 0): CameraTarget | null {
   if (place.origin === 'map') return null
-  return { center: [place.lngLat[0], place.lngLat[1]], zoom: PLACE_ZOOM }
+  return {
+    center: [place.lngLat[0], place.lngLat[1]],
+    zoom: PLACE_ZOOM,
+    ...(desktopLeftPadding > 0
+      ? {
+          padding: { top: 0, right: 0, bottom: 0, left: desktopLeftPadding },
+        }
+      : {}),
+  }
 }
 
 export interface MapControllerOptions {
@@ -257,9 +269,13 @@ export interface MapControllerOptions {
 
 export interface MapController {
   /** Fits the initial map view to all traced coverage polygons and clears an overlaid bottom sheet. */
-  fitCoverage(coverage: readonly CityCoverage[], bottomSheetHeight?: number): void
+  fitCoverage(
+    coverage: readonly CityCoverage[],
+    bottomSheetHeight?: number,
+    desktopLeftPadding?: number,
+  ): void
   /** Places (or clears) the marker and moves the camera for search and preset selections. */
-  showPlace(place: SelectedPlace | null): void
+  showPlace(place: SelectedPlace | null, desktopLeftPadding?: number): void
   /** Sets the old-map image; an explicit opacity follows the continuous slider with no transition. */
   showOldMap(overlay: OverlayResult | null, opacity?: number): void
   /** Draws the lake halo bands (Requirement 6.1); geometry is computed once by `haloBands`. */
@@ -295,14 +311,16 @@ export function createMapController(
   })
 
   return {
-    fitCoverage(coverage, bottomSheetHeight = 0) {
+    fitCoverage(coverage, bottomSheetHeight = 0, desktopLeftPadding = 0) {
       const bounds = coverageBounds(coverage)
-      if (bounds) map.fitBounds(bounds, coverageFitPadding(bottomSheetHeight))
+      if (bounds) {
+        map.fitBounds(bounds, coverageFitPadding(bottomSheetHeight, desktopLeftPadding))
+      }
     },
-    showPlace(place) {
+    showPlace(place, desktopLeftPadding = 0) {
       map.setMarker(place ? [place.lngLat[0], place.lngLat[1]] : null)
       if (!place) return
-      const target = cameraTargetFor(place)
+      const target = cameraTargetFor(place, desktopLeftPadding)
       if (!target) return
       if (options.prefersReducedMotion()) map.jumpTo(target)
       else map.flyTo(target)
