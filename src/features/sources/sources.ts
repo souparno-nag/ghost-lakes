@@ -4,7 +4,7 @@
 // it. The traced-data credit (CC BY 4.0, linking to `data/LICENSE`) arrives that way too, so
 // there is no app-side special case: a city whose stats were built without it simply has no
 // such row, and the app never guesses a licence for it (data-honesty rule 3, Requirement 9.5).
-// Three fixed credits follow, worded to match `docs/ATTRIBUTION.md`.
+// Four fixed credits follow, worded to match `docs/ATTRIBUTION.md`.
 
 import type { CityStats } from '../../cities/types.ts'
 import { REPO_FILE_URL } from '../../content/states.ts'
@@ -31,6 +31,13 @@ const NOMINATIM_CREDIT: Credit = {
   title: 'Address search by Nominatim (OpenStreetMap), used under the Nominatim usage policy',
   license: 'ODbL 1.0',
   href: 'https://operations.osmfoundation.org/policies/nominatim/',
+}
+
+/** Open-Meteo daily forecast data used by the selected-place rain strip. */
+const OPEN_METEO_CREDIT: Credit = {
+  title: 'Weather data by Open-Meteo.com',
+  license: 'CC BY 4.0',
+  href: 'https://open-meteo.com/en/licence',
 }
 
 /** The repository's code licence, linked on GitHub because the site serves only `public/` (Requirement 9.4). */
@@ -60,6 +67,6 @@ export function sourceCredits(stats: Pick<CityStats, 'sources'>): Credit[] {
     if (repoPath !== undefined) credit.repoPath = repoPath
     return credit
   })
-  const fixed = [BASEMAP_CREDIT, NOMINATIM_CREDIT, CODE_LICENSE_CREDIT].map((c) => ({ ...c }))
+  const fixed = [BASEMAP_CREDIT, NOMINATIM_CREDIT, OPEN_METEO_CREDIT, CODE_LICENSE_CREDIT].map((c) => ({ ...c }))
   return [...fromStats, ...fixed]
 }

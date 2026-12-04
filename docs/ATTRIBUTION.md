@@ -86,9 +86,9 @@ The data pipeline (`npm run data:build` and `npm run data:check -- --city <id>`)
 
 **What it is.** The daily rain forecast (`precipitation_sum`, in mm) for the next 3 days at the selected point, from the Open-Meteo forecast API. The browser calls the API directly, with no key.
 
-**Where the app uses it.** The rain note and the glow and rise of the ghost lakes when heavy rain is forecast. The rain note is an awareness note, not a warning, and the app links to the official forecast next to it. The rain categories are Ghost Lakes' own grouping of Open-Meteo's daily totals and are not part of Open-Meteo's data.
+**Where the app uses it.** The rain note and the glow and ripple of the ghost lakes when heavy rain is forecast. The rain note is an awareness note, not a warning, and the app links to the official forecast next to it. The categories apply IMD 24-hour rainfall thresholds to Open-Meteo's daily totals; they do not turn the forecast into a prediction about the selected place.
 
-**License.** Open-Meteo API data is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The app shows the credit line "Weather data by Open-Meteo.com", linked to <https://open-meteo.com>, next to every place the forecast appears. The free API is for non-commercial use only, under 10,000 calls a day. Ghost Lakes has no ads or subscriptions; adding either would need a paid Open-Meteo plan.
+**License.** Open-Meteo API data is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The app's Sources panel shows "Weather data by Open-Meteo.com" with the license link, and each result-card forecast shows "Forecast: Open-Meteo" linked to <https://open-meteo.com>. The free API is for non-commercial use only, under 10,000 calls a day. Ghost Lakes has no ads or subscriptions; adding either would need a paid Open-Meteo plan.
 
 **Links.**
 

@@ -18,6 +18,7 @@ import {
   haloLayerId,
   haloLayerSpecs,
   haloOpacity,
+  haloRainOpacity,
   haloShimmerOpacity,
   haloSurgeOpacity,
   type FillLayerSpecification,
@@ -156,6 +157,8 @@ export const HALO_SURGE_RISE_MS = 140
 export const HALO_SURGE_SETTLE_MS = 260
 /** One quick all-lake pulse when the scrubber reaches its historical endpoint. */
 export const HALO_SHIMMER_HOLD_MS = 360
+/** Slow opacity transition for the heavy-rain awareness effect. */
+export const HALO_RAIN_RIPPLE_MS = 1_400
 
 /** Pure: the three band sources, bottom to top, keyed by `HALO_SOURCE_IDS`. */
 export function haloSources(bands: HaloBands): HaloSource[] {
@@ -289,6 +292,8 @@ export interface MapController {
   surgeLake(lakeId: string | null): void
   /** Pulses all lake halos once when active, or restores them when cancelled. */
   shimmerHalos(active: boolean): void
+  /** Brightens and gently pulses all halos for a heavy forecast; reduced motion stays static. */
+  setRainHaunting(active: boolean): void
   /** Starts or clears the selected-place sonar presentation. */
   showSelectionEffect(effect: SelectionEffect | null): void
   destroy(): void
@@ -304,6 +309,15 @@ export function createMapController(
   let emphasis: string | null = null
   let surgeTimer: ReturnType<typeof setTimeout> | undefined
   let shimmerTimer: ReturnType<typeof setTimeout> | undefined
+  let rainTimer: ReturnType<typeof setTimeout> | undefined
+  let rainActive = false
+
+  const applyRainPulse = (bright: boolean) => {
+    for (const band of HALO_BAND_ORDER) {
+      map.setHaloOpacity(haloLayerId(band), haloRainOpacity(band, bright), HALO_RAIN_RIPPLE_MS)
+    }
+    rainTimer = setTimeout(() => applyRainPulse(!bright), HALO_RAIN_RIPPLE_MS)
+  }
 
   const unsubscribeClick = map.onClick((click) => {
     const lngLat = clickSelection(click, map.isMoving())
@@ -335,6 +349,7 @@ export function createMapController(
     emphasiseLake(lakeId) {
       if (lakeId === emphasis) return
       emphasis = lakeId
+      if (rainActive) return
       const transitionMs = options.prefersReducedMotion() ? 0 : HALO_EMPHASIS_MS
       for (const band of HALO_BAND_ORDER) {
         map.setHaloOpacity(haloLayerId(band), haloOpacity(band, lakeId), transitionMs)
@@ -343,6 +358,7 @@ export function createMapController(
     surgeLake(lakeId) {
       clearTimeout(surgeTimer)
       surgeTimer = undefined
+      if (rainActive) return
       const reduced = options.prefersReducedMotion()
       if (!lakeId || reduced) {
         for (const band of HALO_BAND_ORDER) {
@@ -363,6 +379,7 @@ export function createMapController(
     shimmerHalos(active) {
       clearTimeout(shimmerTimer)
       shimmerTimer = undefined
+      if (rainActive) return
       const reduced = options.prefersReducedMotion()
       if (!active || reduced) {
         for (const band of HALO_BAND_ORDER) {
@@ -380,12 +397,33 @@ export function createMapController(
         }
       }, HALO_SHIMMER_HOLD_MS)
     },
+    setRainHaunting(active) {
+      if (active === rainActive) return
+      rainActive = active
+      clearTimeout(rainTimer)
+      rainTimer = undefined
+      if (!active) {
+        const transitionMs = options.prefersReducedMotion() ? 0 : HALO_EMPHASIS_MS
+        for (const band of HALO_BAND_ORDER) {
+          map.setHaloOpacity(haloLayerId(band), haloOpacity(band, emphasis), transitionMs)
+        }
+        return
+      }
+      if (options.prefersReducedMotion()) {
+        for (const band of HALO_BAND_ORDER) {
+          map.setHaloOpacity(haloLayerId(band), haloRainOpacity(band, true), 0)
+        }
+        return
+      }
+      applyRainPulse(true)
+    },
     showSelectionEffect(effect) {
       map.setSelectionEffect(effect, options.prefersReducedMotion())
     },
     destroy() {
       clearTimeout(surgeTimer)
       clearTimeout(shimmerTimer)
+      clearTimeout(rainTimer)
       unsubscribeClick()
       map.remove()
     },

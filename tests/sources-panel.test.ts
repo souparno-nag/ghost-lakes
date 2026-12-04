@@ -30,12 +30,12 @@ describe('sourceCredits', () => {
     })
   })
 
-  it('adds the basemap, Nominatim and MIT code credits after the stats entries', () => {
+  it('adds the basemap, Nominatim, Open-Meteo and MIT code credits after the stats entries', () => {
     const credits = sourceCredits(withTraced)
     const fixed = credits.slice(withTraced.sources.length)
-    expect(fixed).toHaveLength(3)
+    expect(fixed).toHaveLength(4)
 
-    const [basemap, nominatim, code] = fixed
+    const [basemap, nominatim, openMeteo, code] = fixed
     expect(basemap.title).toMatch(/OpenStreetMap/)
     expect(basemap.title).toMatch(/OpenFreeMap/)
     expect(basemap.license).toBe('ODbL 1.0')
@@ -44,6 +44,10 @@ describe('sourceCredits', () => {
     expect(nominatim.title).toMatch(/Nominatim/)
     expect(nominatim.title).toMatch(/usage policy/)
     expect(nominatim.href).toMatch(/^https:\/\//)
+
+    expect(openMeteo.title).toBe('Weather data by Open-Meteo.com')
+    expect(openMeteo.license).toBe('CC BY 4.0')
+    expect(openMeteo.href).toBe('https://open-meteo.com/en/licence')
 
     expect(code.license).toBe('MIT')
     expect(code.href).toBe(`${REPO_BLOB}/LICENSE`)

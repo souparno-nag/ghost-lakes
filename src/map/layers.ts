@@ -113,6 +113,18 @@ export const HALO_OPACITY: Readonly<Record<HaloBandId, { rest: number; emphasis:
   bed: { rest: 0.38, emphasis: 0.62, surge: 0.82 },
 }
 
+/** Brighter all-lake pulse used only when a selected place has a heavy-rain forecast. */
+export const HALO_RAIN_OPACITY: Readonly<Record<HaloBandId, { low: number; high: number }>> = {
+  near: { low: 0.2, high: 0.28 },
+  uncertainty: { low: 0.32, high: 0.44 },
+  bed: { low: 0.56, high: 0.72 },
+}
+
+export function haloRainOpacity(band: HaloBandId, bright: boolean): FillOpacity {
+  const rain = HALO_RAIN_OPACITY[band]
+  return bright ? rain.high : rain.low
+}
+
 /** Bottom to top: the faintest, widest band first so the bed sits brightest on top. */
 export const HALO_BAND_ORDER: readonly HaloBandId[] = ['near', 'uncertainty', 'bed']
 

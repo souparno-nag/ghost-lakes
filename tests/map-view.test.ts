@@ -22,6 +22,7 @@ import {
   createMapController,
   type CoverageBounds,
   HALO_EMPHASIS_MS,
+  HALO_RAIN_RIPPLE_MS,
   type CameraTarget,
   type HaloSource,
   type MapClickInfo,
@@ -34,6 +35,7 @@ import {
 } from '../src/map/mapController.ts'
 import {
   HALO_OPACITY,
+  HALO_RAIN_OPACITY,
   HALO_SOURCE_IDS,
   emphasisLakeIdFor,
   haloBands,
@@ -532,6 +534,32 @@ describe('nearest-lake emphasis (6.4)', () => {
     const { map, controller } = setup(true)
     controller.emphasiseLake('lake-a')
     expect(map.opacityCalls.every((c) => c.transitionMs === 0)).toBe(true)
+  })
+})
+
+describe('heavy-rain halo awareness', () => {
+  it('starts every halo brighter with a gentle opacity transition', () => {
+    const { map, controller } = setup(false)
+    controller.setRainHaunting(true)
+    expect(map.opacityCalls.map((call) => call.opacity)).toEqual([
+      HALO_RAIN_OPACITY.near.high,
+      HALO_RAIN_OPACITY.uncertainty.high,
+      HALO_RAIN_OPACITY.bed.high,
+    ])
+    expect(map.opacityCalls.every((call) => call.transitionMs === HALO_RAIN_RIPPLE_MS)).toBe(true)
+    controller.destroy()
+  })
+
+  it('uses a static brighter state when reduced motion is preferred', () => {
+    const { map, controller } = setup(true)
+    controller.setRainHaunting(true)
+    expect(map.opacityCalls.map((call) => call.opacity)).toEqual([
+      HALO_RAIN_OPACITY.near.high,
+      HALO_RAIN_OPACITY.uncertainty.high,
+      HALO_RAIN_OPACITY.bed.high,
+    ])
+    expect(map.opacityCalls.every((call) => call.transitionMs === 0)).toBe(true)
+    controller.destroy()
   })
 })
 

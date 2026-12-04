@@ -47,6 +47,8 @@ export interface MapViewProps {
   surgeLakeId?: string | null
   /** True only at the historical scrubber endpoint; crossing it pulses all halos once. */
   shimmerAtHistoricalEnd?: boolean
+  /** Heavy forecast awareness state: brighter rippling halos, static under reduced motion. */
+  rainHaunting?: boolean
   /** Existing evaluated nearest lake rendered as a cancellable sonar line. */
   selectionEffect?: SelectionEffect | null
   /** Receives the clicked [lng, lat]; the parent sets it as the Selected_Place with origin 'map'. */
@@ -75,6 +77,7 @@ export function MapView({
   emphasisLakeId = null,
   surgeLakeId = null,
   shimmerAtHistoricalEnd = false,
+  rainHaunting = false,
   selectionEffect = null,
   onMapClick,
   createMap = createMaplibreMap,
@@ -128,6 +131,10 @@ export function MapView({
   useEffect(() => {
     controllerRef.current?.shimmerHalos(shimmerAtHistoricalEnd)
   }, [shimmerAtHistoricalEnd, config, createMap])
+
+  useEffect(() => {
+    controllerRef.current?.setRainHaunting(rainHaunting)
+  }, [rainHaunting, config, createMap])
 
   useEffect(() => {
     controllerRef.current?.showSelectionEffect(selectionEffect)

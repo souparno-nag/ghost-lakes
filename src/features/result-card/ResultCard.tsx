@@ -2,6 +2,8 @@
 import { motion } from 'motion/react'
 import { ABOUT_TITLE } from '../../content/states.ts'
 import type { VerdictKind } from '../../lib/verdict.ts'
+import { RainStrip } from '../rain/RainStrip.tsx'
+import type { RainForecastState } from '../rain/rainForecast.ts'
 import type { ResultCardModel } from './format.ts'
 import { RESULT_REVEAL } from './reveal.ts'
 
@@ -9,6 +11,7 @@ export interface ResultCardProps {
   model: ResultCardModel
   verdictKind?: VerdictKind
   onOpenAbout?: () => void
+  rainForecast?: RainForecastState
   /** Test seam; App supplies the current operating-system preference. */
   reducedMotion?: boolean
 }
@@ -17,6 +20,7 @@ export function ResultCard({
   model,
   verdictKind,
   onOpenAbout,
+  rainForecast = { kind: 'idle' },
   reducedMotion = false,
 }: ResultCardProps) {
   const { label, detailText, alignmentNote, lake } = model
@@ -117,6 +121,7 @@ export function ResultCard({
             {ABOUT_TITLE}
           </button>
         )}
+        <RainStrip forecast={rainForecast} />
       </motion.div>
     </motion.section>
   )

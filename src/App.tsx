@@ -12,6 +12,7 @@ import { ResultCard } from './features/result-card/ResultCard.tsx'
 import { AboutTrigger, AppHeader } from './features/header/AppHeader.tsx'
 import { formatResultCard, mapDistanceLabel } from './features/result-card/format.ts'
 import { proofModel } from './features/proof/proof.ts'
+import { useRainForecast } from './features/rain/useRainForecast.ts'
 import { PresetChips, type Preset } from './features/search/PresetChips.tsx'
 import { SearchBox } from './features/search/SearchBox.tsx'
 import { sourceCredits } from './features/sources/sources.ts'
@@ -27,6 +28,7 @@ import {
 import { earliestAvailableOverlayYear, sliderSteps } from './features/time-slider/steps.ts'
 import { evaluatePlace } from './lib/evaluate.ts'
 import type { LngLat } from './lib/geo.ts'
+import { hasHeavyRain } from './lib/rain.ts'
 import { selectPanel } from './lib/panel.ts'
 import { MapView, type ShownOldMap } from './map/MapView.tsx'
 import { emphasisLakeIdFor, haloBands } from './map/layers.ts'
@@ -44,6 +46,7 @@ function App() {
   const cityData = useCityData(config)
   const online = useOnlineStatus()
   const [selected, setSelected] = useState<SelectedPlace | null>(null)
+  const rainForecast = useRainForecast(selected?.lngLat ?? null)
   const [sliderPosition, setSliderPosition] = useState(0)
   const [bottomSheetHeight, setBottomSheetHeight] = useState(0)
   const [desktopRailPadding, setDesktopRailPadding] = useState(0)
@@ -122,6 +125,7 @@ function App() {
   const surgeLakeId =
     evaluation?.verdict.kind === 'on' ? (evaluation.nearest?.lake.id ?? null) : null
   const shimmerAtHistoricalEnd = steps.length >= 2 && sliderPosition >= steps.length - 1
+  const rainHaunting = rainForecast.kind === 'ready' && hasHeavyRain(rainForecast.days)
   const proof = useMemo(
     () => (city ? proofModel(city.stats, city.overlays, city.config.oldMaps) : null),
     [city],
@@ -220,6 +224,7 @@ function App() {
                 key={selected ? `${selected.lngLat[0]}:${selected.lngLat[1]}` : 'result'}
                 model={card}
                 verdictKind={evaluation?.verdict.kind}
+                rainForecast={rainForecast}
                 onOpenAbout={() => setAboutOpen(true)}
                 reducedMotion={reducedMotion}
               />
@@ -268,6 +273,7 @@ function App() {
         emphasisLakeId={emphasisLakeId}
         surgeLakeId={surgeLakeId}
         shimmerAtHistoricalEnd={shimmerAtHistoricalEnd}
+        rainHaunting={rainHaunting}
         selectionEffect={selectionEffect}
         onMapClick={onMapClick}
         className="app__map"
