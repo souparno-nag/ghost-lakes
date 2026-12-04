@@ -201,10 +201,11 @@ describe('narrow-viewport layout at 360 px (Requirement 12.5)', () => {
     expect(right).toBeLessThanOrEqual(PHONE_PX)
     expect(d.get('top')).toBe('auto')
     expect(lengthPx(d.get('bottom') ?? '', PHONE_PX)).toBeGreaterThanOrEqual(0)
-    // The sheet scrolls vertically inside a bounded height, so the map stays visible above it.
+    // The sheet body scrolls vertically inside a bounded panel, so the map stays visible above it.
     expect(d.get('max-height')).toMatch(/%$/)
     expect(parseFloat(d.get('max-height') ?? '100')).toBeLessThan(100)
-    expect(d.get('overflow-y')).toBe('auto')
+    expect(d.get('overflow')).toBe('visible')
+    expect(declsFor('.app__panel-body', PHONE_PX).get('overflow-y')).toBe('auto')
   })
 
   it('keeps the laptop panel inside the viewport too', () => {
@@ -239,7 +240,7 @@ describe('narrow-viewport layout at 360 px (Requirement 12.5)', () => {
     expect(input.get('min-width')).toBe('0')
     expect(input.get('flex')).toBe('1')
     expect(declsFor('.time-slider__input', PHONE_PX).get('width')).toBe('100%')
-    expect(declsFor('.preset-chips', PHONE_PX).get('flex-wrap')).toBe('wrap')
+    expect(declsFor('.preset-chips', PHONE_PX).get('flex-wrap')).toBe('nowrap')
     expect(declsFor('*', PHONE_PX).get('box-sizing')).toBe('border-box')
   })
 

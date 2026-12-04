@@ -2,11 +2,12 @@
 // hands slices to components. Which panel shows comes from `selectPanel`, the verdict from
 // `evaluatePlace`, the card text from `formatResultCard`; no verdict, distance or copy rule
 // lives here. The Active_City comes from `src/cities/active.ts`, never from a literal.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { AnimatePresence, useReducedMotion } from 'motion/react'
 import { ACTIVE_CITY } from './cities/active.ts'
 import { systemState } from './content/states.ts'
 import { AboutDrawer } from './features/about/AboutDrawer.tsx'
+import { BottomSheetHandle } from './features/bottom-sheet/BottomSheetHandle.tsx'
 import { ResultCard } from './features/result-card/ResultCard.tsx'
 import { AboutTrigger, AppHeader } from './features/header/AppHeader.tsx'
 import { formatResultCard, mapDistanceLabel } from './features/result-card/format.ts'
@@ -47,6 +48,7 @@ function App() {
   const [bottomSheetHeight, setBottomSheetHeight] = useState(0)
   const [desktopRailPadding, setDesktopRailPadding] = useState(0)
   const [aboutOpen, setAboutOpen] = useState(false)
+  const [sheetExpanded, setSheetExpanded] = useState(false)
   const [introDismissed, setIntroDismissed] = useState(
     () => !browserIntroForced() && introWasSeen(browserIntroStorage()),
   )
@@ -75,13 +77,17 @@ function App() {
     }
   }, [])
 
-  const onSearchResult = useCallback((lngLat: LngLat) => setSelected({ lngLat, origin: 'search' }), [])
+  const onSearchResult = useCallback((lngLat: LngLat) => {
+    setSheetExpanded(false)
+    setSelected({ lngLat, origin: 'search' })
+  }, [])
   const search = useNominatimSearch({ bbox: config.bbox, online, onResult: onSearchResult })
   const { clearFailure } = search
 
   const selectPlace = useCallback(
     (lngLat: LngLat, origin: PlaceOrigin) => {
       clearFailure()
+      setSheetExpanded(false)
       setSelected({ lngLat, origin })
     },
     [clearFailure],
@@ -158,6 +164,7 @@ function App() {
           oldestOverlayYear: city ? earliestAvailableOverlayYear(city.overlays, city.config.oldMaps) : null,
         })
       : null
+  const sheetMode = card ? 'card' : 'search'
 
   // The card slot is a persistent live region, so state changes are announced. A Next_Action
   // button unmounts once it is used, so focus moves to the slot instead of falling to <body>.
@@ -178,9 +185,20 @@ function App() {
   // map canvas, its controls and the old-map caption follow the panel (Requirement 12.1). CSS
   // z-index keeps the panel drawn above the map.
   return (
-    <div className="app">
-      <aside ref={panelRef} className="app__panel" aria-label={`Ghost Lakes, ${config.name}`}>
-        <AppHeader />
+    <div
+      className="app"
+      style={{ '--bottom-sheet-height': `${bottomSheetHeight}px` } as CSSProperties}
+    >
+      <aside
+        ref={panelRef}
+        className="app__panel"
+        aria-label={`Ghost Lakes, ${config.name}`}
+        data-sheet-expanded={sheetExpanded}
+        data-sheet-mode={sheetMode}
+      >
+        <BottomSheetHandle expanded={sheetExpanded} onExpandedChange={setSheetExpanded} />
+        <div id="app-sheet-body" className="app__panel-body">
+          <AppHeader />
         <SearchBox
           text={search.text}
           onTextChange={search.setText}
@@ -224,6 +242,7 @@ function App() {
             <PresetChips presets={config.presets} onSelect={onPreset} label="Try another place" />
           </section>
         )}
+        </div>
       </aside>
       <TimeSlider
         steps={steps}

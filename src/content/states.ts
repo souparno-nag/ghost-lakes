@@ -56,6 +56,8 @@ export const SPECS_LABEL = 'Read the project specs'
 export const KIRO_LOG_LABEL = 'See how Kiro helped'
 export const TIME_SLIDER_LABEL = 'Slide back in time'
 export const INTRO_SKIP_LABEL = 'Skip intro'
+export const SHEET_EXPAND_LABEL = 'Expand details'
+export const SHEET_COLLAPSE_LABEL = 'Collapse details'
 export const introCountCopy = (lakeCount: number): string =>
   `${lakeCount} ${lakeCount === 1 ? 'lost lake' : 'lost lakes'} found`
 export const introHookCopy = (cityName: string): string =>
