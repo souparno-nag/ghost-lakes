@@ -33,6 +33,15 @@ describe('ResultCard reveal', () => {
     expect(resultRevealDurationMs(model.label.split(' ').length)).toBeLessThanOrEqual(700)
   })
 
+  it('does not repeat the serif lake heading as a fact row', () => {
+    const html = renderToStaticMarkup(
+      createElement(ResultCard, { model, verdictKind: 'near', reducedMotion: true }),
+    )
+    expect(html).toContain('class="result-card__lake"')
+    expect(html).not.toContain('<dt>Nearest traced lake</dt>')
+    expect(html.match(/<dt>/g)).toHaveLength(3)
+  })
+
   it('renders the complete final card immediately for reduced motion', () => {
     const html = renderToStaticMarkup(
       createElement(ResultCard, {

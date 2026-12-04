@@ -98,10 +98,6 @@ export function ResultCard({
             </p>
             <dl className="result-card__facts">
               <div>
-                <dt>Nearest traced lake</dt>
-                <dd>{lake.name}</dd>
-              </div>
-              <div>
                 <dt>Traced from</dt>
                 <dd>{lake.sourceMapText}</dd>
               </div>
