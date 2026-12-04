@@ -208,6 +208,14 @@ describe('narrow-viewport layout at 360 px (Requirement 12.5)', () => {
     expect(declsFor('.app__panel-body', PHONE_PX).get('overflow-y')).toBe('auto')
   })
 
+  it('switches from phone sheet to desktop rail at 600 px', () => {
+    expect(declsFor('.app__panel', 599).get('top')).toBe('auto')
+    expect(declsFor('.bottom-sheet__handle', 599).get('display')).toBe('grid')
+    expect(declsFor('.app__panel', 600).get('top')).toBe('24px')
+    expect(declsFor('.app__panel', 600).get('left')).toBe('24px')
+    expect(declsFor('.bottom-sheet__handle', 600).get('display')).toBe('none')
+  })
+
   it('keeps the laptop panel inside the viewport too', () => {
     const { left, right } = panelBox(LAPTOP_PX)
     expect(left).toBeGreaterThanOrEqual(0)
@@ -251,7 +259,7 @@ describe('narrow-viewport layout at 360 px (Requirement 12.5)', () => {
     expect(left).toBeGreaterThanOrEqual(0)
     expect(right).toBeGreaterThanOrEqual(0)
     expect(d.get('max-width')).toBe('none')
-    expect(lengthPx(d.get('top') ?? '', PHONE_PX)).toBe(44)
+    expect(lengthPx(d.get('top') ?? '', PHONE_PX)).toBe(72)
     expect(declsFor('.maplibregl-ctrl-bottom-right', PHONE_PX).get('top')).toBe('0')
   })
 })

@@ -7,6 +7,7 @@ import { THEME } from '../styles/theme.ts'
 import type { LngLat } from '../lib/geo.ts'
 import type { FillLayerSpecification, FillOpacity } from './layers.ts'
 import type { SelectionEffect } from './selectionEffect.ts'
+import { createSelectedPlaceMarker } from './marker.ts'
 import { compactAttributionForWidth, OLD_MAP_OPACITY } from './mapController.ts'
 import type {
   CoverageBounds,
@@ -123,7 +124,10 @@ export function adaptMaplibreMap(map: maplibregl.Map): MapLike {
         marker = null
         return
       }
-      if (!marker) marker = new maplibregl.Marker({ color: THEME.marker })
+      if (!marker) {
+        const element = createSelectedPlaceMarker(document) as HTMLElement
+        marker = new maplibregl.Marker({ element, anchor: 'center' })
+      }
       marker.setLngLat(toTuple(lngLat)).addTo(map)
     },
     setOldMapImage(image, fadeMs) {
