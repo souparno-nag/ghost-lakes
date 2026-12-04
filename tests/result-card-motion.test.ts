@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { ResultCard } from '../src/features/result-card/ResultCard.tsx'
 import type { ResultCardModel } from '../src/features/result-card/format.ts'
+import { RESULT_REVEAL, resultRevealDurationMs } from '../src/features/result-card/reveal.ts'
 
 const model: ResultCardModel = {
   label: 'Near a former lake bed',
@@ -25,6 +26,11 @@ describe('ResultCard reveal', () => {
     )
     expect(html.match(/result-card__word/g)).toHaveLength(model.label.split(' ').length + 1)
     expect(html).toContain('result-card__ripple')
+  })
+
+  it('starts the heading before the body and finishes within 700 ms', () => {
+    expect(RESULT_REVEAL.bodyDelayS).toBeGreaterThan(0)
+    expect(resultRevealDurationMs(model.label.split(' ').length)).toBeLessThanOrEqual(700)
   })
 
   it('renders the complete final card immediately for reduced motion', () => {
