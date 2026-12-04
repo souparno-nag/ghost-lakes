@@ -116,6 +116,8 @@ describe('formatResultCard: lake name and source', () => {
   it('looks up the source map title by sourceMap and takes the year from the lake', () => {
     const lake = card(NEAR)?.lake
     expect(lake?.sourceMapTitle).toBe('Bangalore 1914 (Survey of India)')
+    expect(lake?.sourceMapText).toBe('Bangalore 1914 (Survey of India)')
+    expect(lake?.sourceMapText).not.toContain('(1914) (1914)')
     expect(lake?.sourceYear).toBe(1914)
   })
 
@@ -123,6 +125,7 @@ describe('formatResultCard: lake name and source', () => {
     const lake = card(NEAR, { sourceMap: 'nope', sourceYear: 1955 })?.lake
     expect(UNKNOWN_SOURCE_MAP_TITLE).toBe('an old map')
     expect(lake?.sourceMapTitle).toBe('an old map')
+    expect(lake?.sourceMapText).toBe('an old map (1955)')
     expect(lake?.sourceYear).toBe(1955)
   })
 

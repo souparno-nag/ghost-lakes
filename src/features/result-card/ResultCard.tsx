@@ -25,9 +25,7 @@ export function ResultCard({ model }: ResultCardProps) {
           </div>
           <div>
             <dt>Traced from</dt>
-            <dd>
-              {lake.sourceMapTitle} ({lake.sourceYear})
-            </dd>
+            <dd>{lake.sourceMapText}</dd>
           </div>
           <div>
             <dt>On the old map</dt>

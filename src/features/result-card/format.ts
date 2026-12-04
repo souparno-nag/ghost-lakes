@@ -28,6 +28,8 @@ export interface ResultCardLake {
   name: string
   /** Title of the old map the lake was traced from, or "an old map" when it is unknown. */
   sourceMapTitle: string
+  /** Source line with the year appended only when the title does not already contain it. */
+  sourceMapText: string
   /** The lake's `sourceYear`. */
   sourceYear: number
   /** "clearly drawn" | "partly visible" | "faint or cut off at the map edge". */
@@ -45,6 +47,10 @@ export interface ResultCardModel {
   /** The nearest traced lake, or null when the city has no traced lakes at all. */
   lake: ResultCardLake | null
 }
+export function sourceMapText(title: string, year: number): string {
+  return title.includes(String(year)) ? title : `${title} (${year})`
+}
+
 /** Exact map-alignment qualification shown on every card backed by an aligned old map. */
 export function alignmentNote(year: number, alignmentRmsM: number): string {
   return `The ${year} map may be off by about ${alignmentRmsM} m, so treat this as approximate.`
@@ -79,6 +85,9 @@ export function formatResultCard(
   const lakeName = lake?.name ?? UNNAMED_LAKE
   const overlay = lake ? overlays.find((item) => item.id === lake.sourceMap) : undefined
   const alignmentRmsM = overlay?.alignmentRmsM ?? null
+  const sourceTitle = lake
+    ? (oldMaps.find((map) => map.id === lake.sourceMap)?.title ?? UNKNOWN_SOURCE_MAP_TITLE)
+    : UNKNOWN_SOURCE_MAP_TITLE
   return {
     label: verdict.label,
     detailText: lake ? verdictDetail(distanceM, verdict.distanceText, lakeName, alignmentRmsM) : null,
@@ -87,8 +96,8 @@ export function formatResultCard(
     lake: lake
       ? {
           name: lakeName,
-          sourceMapTitle:
-            oldMaps.find((map) => map.id === lake.sourceMap)?.title ?? UNKNOWN_SOURCE_MAP_TITLE,
+          sourceMapTitle: sourceTitle,
+          sourceMapText: sourceMapText(sourceTitle, lake.sourceYear),
           sourceYear: lake.sourceYear,
           confidenceText: CONFIDENCE_TEXT[lake.confidence],
           todayText: lake.existsToday ? TODAY_TEXT.stillALake : TODAY_TEXT.gone,
