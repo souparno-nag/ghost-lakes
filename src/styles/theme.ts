@@ -30,6 +30,8 @@ export const THEME = {
   focus: '#9ff0ec',
   /** Selected_Place marker on the map. */
   marker: '#7ee8e0',
+  /** Decorative map-edge vignette. */
+  mapVignette: '#050912',
 } as const
 
 export type ThemeToken = keyof typeof THEME

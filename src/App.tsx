@@ -114,6 +114,10 @@ function App() {
   return (
     <div className="app">
       <aside className="app__panel" aria-label={`Ghost Lakes, ${config.name}`}>
+        <header className="app__header">
+          <h1>Ghost Lakes</h1>
+          <p>Find the lakes your city forgot.</p>
+        </header>
         <SearchBox
           text={search.text}
           onTextChange={search.setText}
@@ -131,7 +135,12 @@ function App() {
             <NeerStatePanel view={stateView} presets={config.presets} onRetry={onRetry} onPreset={onStatePreset} />
           ) : null}
         </div>
-        {card && <PresetChips presets={config.presets} onSelect={onPreset} />}
+        {card && (
+          <section className="app__presets" aria-labelledby="try-another-place">
+            <h2 id="try-another-place">Try another place</h2>
+            <PresetChips presets={config.presets} onSelect={onPreset} label="Try another place" />
+          </section>
+        )}
         <TimeSlider steps={steps} selectedId={stepId} onSelect={setStepId} />
         {proof && <ProofPanel model={proof} />}
         {credits && <SourcesPanel credits={credits} />}

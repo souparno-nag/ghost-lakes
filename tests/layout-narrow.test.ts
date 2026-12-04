@@ -162,6 +162,8 @@ describe('narrow-viewport layout at 360 px (Requirement 12.5)', () => {
     const html = renderToStaticMarkup(createElement(App))
     const panel = /<aside class="app__panel"[\s\S]*?<\/aside>/.exec(html)?.[0] ?? ''
     const order = ['class="search-box"', 'class="app__slot"'].map((c) => panel.indexOf(c))
+    expect(panel).toContain('<h1>Ghost Lakes</h1>')
+    expect(panel).toContain('<p>Find the lakes your city forgot.</p>')
     expect(order.every((at) => at >= 0)).toBe(true)
     expect(order[0]).toBeLessThan(order[1]!)
   })

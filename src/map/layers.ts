@@ -108,9 +108,9 @@ export const HALO_COLOURS: Readonly<Record<HaloBandId, string>> = {
 
 /** Resting and emphasised fill opacity per band. Stacked, these give the soft outward fade. */
 export const HALO_OPACITY: Readonly<Record<HaloBandId, { rest: number; emphasis: number }>> = {
-  near: { rest: 0.08, emphasis: 0.16 },
-  uncertainty: { rest: 0.14, emphasis: 0.26 },
-  bed: { rest: 0.3, emphasis: 0.55 },
+  near: { rest: 0.12, emphasis: 0.2 },
+  uncertainty: { rest: 0.2, emphasis: 0.32 },
+  bed: { rest: 0.38, emphasis: 0.62 },
 }
 
 /** Bottom to top: the faintest, widest band first so the bed sits brightest on top. */
