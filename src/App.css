@@ -890,7 +890,6 @@
   min-height: 32px;
 }
 .info-panel__heading {
-  display: inline;
   margin: 0;
   font-size: 1rem;
   color: var(--text-strong);

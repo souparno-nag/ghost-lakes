@@ -108,10 +108,8 @@ describe('focus order (12.1)', () => {
     expect(focusables(html('SearchBox'))).toEqual(['input[search]', 'button'])
     expect(focusables(html('PresetChips'))).toEqual(config.presets.map(() => 'button'))
     expect(focusables(html('TimeSlider'))).toEqual(['input[range]'])
-    expect(focusables(html('ProofPanel'))[0]).toBe('summary')
-    const sources = focusables(html('SourcesPanel'))
-    expect(sources[0]).toBe('summary')
-    expect(sources.slice(1).every((tag) => tag === 'a')).toBe(true)
+    expect(focusables(html('ProofPanel'))).toEqual([])
+    expect(focusables(html('SourcesPanel')).every((tag) => tag === 'a')).toBe(true)
   })
 
   it('no component or the app reorders tab stops with a positive tabindex', () => {

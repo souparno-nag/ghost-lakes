@@ -1,6 +1,4 @@
-// Thin Sources_Panel (ghost-map Requirements 9.1–9.5, 11.4). Renders the `sourceCredits` list
-// as plain links; the credits and their wording come from `sources.ts`. A native
-// <details>/<summary> makes the toggle keyboard-operable with no state.
+// Expanded source-credit content for the About drawer.
 import type { Credit } from './sources.ts'
 
 export interface SourcesPanelProps {
@@ -9,10 +7,10 @@ export interface SourcesPanelProps {
 
 export function SourcesPanel({ credits }: SourcesPanelProps) {
   return (
-    <details className="info-panel sources-panel">
-      <summary className="info-panel__summary">
-        <h2 className="info-panel__heading">Sources</h2>
-      </summary>
+    <section className="info-panel sources-panel" aria-labelledby="sources-panel-heading">
+      <h2 id="sources-panel-heading" className="info-panel__heading">
+        Sources
+      </h2>
       <ul className="info-panel__body sources-panel__list">
         {credits.map((credit) => (
           <li key={`${credit.title}|${credit.href}`}>
@@ -23,6 +21,6 @@ export function SourcesPanel({ credits }: SourcesPanelProps) {
           </li>
         ))}
       </ul>
-    </details>
+    </section>
   )
 }

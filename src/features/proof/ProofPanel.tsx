@@ -1,6 +1,4 @@
-// Thin Proof_Panel (ghost-map Requirements 8.1–8.5, 11.4). Renders a `ProofModel` from
-// `proof.ts`; every number and sentence comes from there. A native <details>/<summary> makes
-// the toggle keyboard-operable with no state. Plain, serious wording only.
+// Expanded proof content for the About drawer. All numbers and sentences come from ProofModel.
 import type { ProofModel } from './proof.ts'
 
 export interface ProofPanelProps {
@@ -9,10 +7,10 @@ export interface ProofPanelProps {
 
 export function ProofPanel({ model }: ProofPanelProps) {
   return (
-    <details className="info-panel proof-panel">
-      <summary className="info-panel__summary">
-        <h2 className="info-panel__heading">How we know</h2>
-      </summary>
+    <section className="info-panel proof-panel" aria-labelledby="proof-panel-heading">
+      <h2 id="proof-panel-heading" className="info-panel__heading">
+        How we know
+      </h2>
       <div className="info-panel__body">
         {model.headline !== null && <p className="proof-panel__headline">{model.headline}</p>}
         <p className="proof-panel__count">{model.lakesTracedText}</p>
@@ -31,6 +29,6 @@ export function ProofPanel({ model }: ProofPanelProps) {
           </>
         )}
       </div>
-    </details>
+    </section>
   )
 }

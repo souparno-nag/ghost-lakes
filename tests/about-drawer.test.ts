@@ -33,6 +33,8 @@ describe('AboutDrawer', () => {
     expect(html).toContain('aria-labelledby="about-drawer-title"')
     expect(html).toContain('class="proof-panel__method"')
     expect(html).toContain('sources-panel__list')
+    expect(html).not.toContain('<details')
+    expect(html).not.toContain('<summary')
   })
 
   it('renders the complete final drawer immediately for reduced motion', () => {
