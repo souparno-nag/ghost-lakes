@@ -8,6 +8,7 @@ import type { CityConfig, OverlayResult } from '../cities/types.ts'
 import type { CityCoverage } from '../lib/data.ts'
 import type { LngLat } from '../lib/geo.ts'
 import type { HaloBands } from './layers.ts'
+import type { SelectionEffect } from './selectionEffect.ts'
 import { createMaplibreMap } from './maplibreAdapter.ts'
 import {
   createMapController,
@@ -44,6 +45,8 @@ export interface MapViewProps {
   surgeLakeId?: string | null
   /** True only at the historical scrubber endpoint; crossing it pulses all halos once. */
   shimmerAtHistoricalEnd?: boolean
+  /** Existing evaluated nearest lake rendered as a cancellable sonar line. */
+  selectionEffect?: SelectionEffect | null
   /** Receives the clicked [lng, lat]; the parent sets it as the Selected_Place with origin 'map'. */
   onMapClick: (lngLat: LngLat) => void
   /** Injected in tests; defaults to a real MapLibre map. */
@@ -69,6 +72,7 @@ export function MapView({
   emphasisLakeId = null,
   surgeLakeId = null,
   shimmerAtHistoricalEnd = false,
+  selectionEffect = null,
   onMapClick,
   createMap = createMaplibreMap,
   className,
@@ -121,6 +125,10 @@ export function MapView({
   useEffect(() => {
     controllerRef.current?.shimmerHalos(shimmerAtHistoricalEnd)
   }, [shimmerAtHistoricalEnd, config, createMap])
+
+  useEffect(() => {
+    controllerRef.current?.showSelectionEffect(selectionEffect)
+  }, [selectionEffect, config, createMap])
 
   return (
     <div className={className ?? 'map-view'}>

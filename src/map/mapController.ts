@@ -26,6 +26,7 @@ import {
   type HaloCollection,
 } from './layers.ts'
 import { darkStyleTransform } from './style.ts'
+import type { SelectionEffect } from './selectionEffect.ts'
 
 /** OpenFreeMap "liberty" vector style: free, CORS-enabled, no API key (Requirements 1.1, 1.2). */
 export const LIBERTY_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty'
@@ -110,6 +111,8 @@ export interface MapLike {
   setHalos(sources: readonly HaloSource[], layers: readonly FillLayerSpecification[]): void
   /** Sets one halo layer's `fill-opacity`, transitioning over `transitionMs` (0 = instant). */
   setHaloOpacity(layerId: string, opacity: FillOpacity, transitionMs: number): void
+  /** Sets or clears the cancellable sonar ripple, dotted line and existing display label. */
+  setSelectionEffect(effect: SelectionEffect | null, reducedMotion: boolean): void
   remove(): void
 }
 
@@ -270,6 +273,8 @@ export interface MapController {
   surgeLake(lakeId: string | null): void
   /** Pulses all lake halos once when active, or restores them when cancelled. */
   shimmerHalos(active: boolean): void
+  /** Starts or clears the selected-place sonar presentation. */
+  showSelectionEffect(effect: SelectionEffect | null): void
   destroy(): void
 }
 
@@ -356,6 +361,9 @@ export function createMapController(
           map.setHaloOpacity(haloLayerId(band), haloOpacity(band, emphasis), HALO_SURGE_SETTLE_MS)
         }
       }, HALO_SHIMMER_HOLD_MS)
+    },
+    showSelectionEffect(effect) {
+      map.setSelectionEffect(effect, options.prefersReducedMotion())
     },
     destroy() {
       clearTimeout(surgeTimer)

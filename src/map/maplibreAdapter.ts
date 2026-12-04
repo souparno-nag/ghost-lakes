@@ -1,10 +1,12 @@
 // The real MapLibre GL JS map behind the `MapLike` interface used by `mapController.ts`.
 // This is the only module that imports `maplibre-gl`; tests inject a mock `MapFactory` instead.
 import * as maplibregl from 'maplibre-gl'
+import type { FeatureCollection, LineString, Point } from 'geojson'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { THEME } from '../styles/theme.ts'
 import type { LngLat } from '../lib/geo.ts'
 import type { FillLayerSpecification, FillOpacity } from './layers.ts'
+import type { SelectionEffect } from './selectionEffect.ts'
 import { compactAttributionForWidth, OLD_MAP_OPACITY } from './mapController.ts'
 import type {
   CoverageBounds,
@@ -20,12 +22,48 @@ const OLD_MAP_SOURCE_ID = 'ghost-old-map'
 const OLD_MAP_LAYER_ID = 'ghost-old-map-raster'
 const OLD_MAP_TINT_SOURCE_ID = 'ghost-old-map-tint-source'
 const OLD_MAP_TINT_LAYER_ID = 'ghost-old-map-tint'
+const SELECTION_SOURCE_ID = 'ghost-selection-effect'
+const SELECTION_LINE_LAYER_ID = 'ghost-selection-line'
+const SELECTION_ORIGIN_LAYER_ID = 'ghost-selection-origin'
+const SONAR_PING_MS = 420
+const SONAR_LINE_DELAY_MS = 300
+const SONAR_LINE_MS = 680
 // MapLibre 6 resolves its worker beside the library module. Vite combines that module into the
 // app chunk, so point MapLibre at an emitted worker asset in both development and production.
 maplibregl.setWorkerUrl(maplibreWorkerUrl)
 
 function toTuple(lngLat: LngLat): [number, number] {
   return [lngLat[0], lngLat[1]]
+}
+
+function interpolatePosition(from: LngLat, to: LngLat, progress: number): LngLat {
+  return [from[0] + (to[0] - from[0]) * progress, from[1] + (to[1] - from[1]) * progress]
+}
+
+interface SelectionProps {
+  kind: 'line' | 'origin'
+}
+
+function selectionData(
+  effect: SelectionEffect,
+  progress: number,
+): FeatureCollection<LineString | Point, SelectionProps> {
+  const current = interpolatePosition(effect.origin, effect.lakeEdge, progress)
+  return {
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        properties: { kind: 'line' },
+        geometry: { type: 'LineString', coordinates: [toTuple(effect.origin), toTuple(current)] },
+      },
+      {
+        type: 'Feature',
+        properties: { kind: 'origin' },
+        geometry: { type: 'Point', coordinates: toTuple(effect.origin) },
+      },
+    ],
+  }
 }
 
 /** Wraps an existing MapLibre map. */
@@ -39,6 +77,9 @@ export function adaptMaplibreMap(map: maplibregl.Map): MapLike {
   let fadeFrame: number | undefined
   let latestHalos: { sources: readonly HaloSource[]; layers: readonly FillLayerSpecification[] } | null = null
   let latestFit: { bounds: CoverageBounds; padding: number | MapPadding } | null = null
+  let latestSelection: { effect: SelectionEffect | null; reducedMotion: boolean } | null = null
+  let selectionFrame: number | undefined
+  let selectionLabelMarker: maplibregl.Marker | null = null
   // Latest opacity per halo layer, replayed after the halos are first added on `load`.
   const haloOpacities = new Map<string, FillOpacity>()
 
@@ -48,6 +89,7 @@ export function adaptMaplibreMap(map: maplibregl.Map): MapLike {
       if (latestHalos) applyHalos(latestHalos.sources, latestHalos.layers)
       if (latestOldMap) applyOldMap(latestOldMap.image, latestOldMap.fadeMs)
       if (latestFit) applyFit(latestFit.bounds, latestFit.padding)
+      if (latestSelection) applySelectionEffect(latestSelection.effect, latestSelection.reducedMotion)
     })
   }
 
@@ -98,9 +140,16 @@ export function adaptMaplibreMap(map: maplibregl.Map): MapLike {
       map.setPaintProperty(layerId, 'fill-opacity-transition', { duration: transitionMs, delay: 0 })
       map.setPaintProperty(layerId, 'fill-opacity', opacity)
     },
+    setSelectionEffect(effect, reducedMotion) {
+      latestSelection = { effect, reducedMotion }
+      if (styleReady) applySelectionEffect(effect, reducedMotion)
+    },
     remove() {
       clearTimeout(hideTimer)
       if (fadeFrame !== undefined) cancelAnimationFrame(fadeFrame)
+      if (selectionFrame !== undefined) cancelAnimationFrame(selectionFrame)
+      selectionLabelMarker?.remove()
+      selectionLabelMarker = null
       marker?.remove()
       marker = null
       map.remove()
@@ -139,6 +188,106 @@ export function adaptMaplibreMap(map: maplibregl.Map): MapLike {
       const opacity = haloOpacities.get(layer.id)
       if (opacity !== undefined) map.setPaintProperty(layer.id, 'fill-opacity', opacity)
     }
+  }
+
+  function applySelectionEffect(effect: SelectionEffect | null, reducedMotion: boolean) {
+    if (selectionFrame !== undefined) cancelAnimationFrame(selectionFrame)
+    selectionFrame = undefined
+    selectionLabelMarker?.remove()
+    selectionLabelMarker = null
+
+    if (!effect) {
+      if (map.getLayer(SELECTION_LINE_LAYER_ID)) {
+        map.setLayoutProperty(SELECTION_LINE_LAYER_ID, 'visibility', 'none')
+      }
+      if (map.getLayer(SELECTION_ORIGIN_LAYER_ID)) {
+        map.setLayoutProperty(SELECTION_ORIGIN_LAYER_ID, 'visibility', 'none')
+      }
+      return
+    }
+
+    const initialData = selectionData(effect, reducedMotion ? 1 : 0)
+    const existing = map.getSource(SELECTION_SOURCE_ID)
+    if (existing && existing.type === 'geojson') {
+      ;(existing as maplibregl.GeoJSONSource).setData(initialData)
+    } else {
+      map.addSource(SELECTION_SOURCE_ID, { type: 'geojson', data: initialData })
+    }
+    if (!map.getLayer(SELECTION_LINE_LAYER_ID)) {
+      map.addLayer({
+        id: SELECTION_LINE_LAYER_ID,
+        type: 'line',
+        source: SELECTION_SOURCE_ID,
+        filter: ['==', ['get', 'kind'], 'line'],
+        paint: {
+          'line-color': THEME.accent,
+          'line-width': 2,
+          'line-opacity': 0.9,
+          'line-dasharray': [1.2, 1.8],
+        },
+      })
+    }
+    if (!map.getLayer(SELECTION_ORIGIN_LAYER_ID)) {
+      map.addLayer({
+        id: SELECTION_ORIGIN_LAYER_ID,
+        type: 'circle',
+        source: SELECTION_SOURCE_ID,
+        filter: ['==', ['get', 'kind'], 'origin'],
+        paint: {
+          'circle-radius': 10,
+          'circle-color': THEME.bg,
+          'circle-opacity': 0.25,
+          'circle-stroke-color': THEME.spectralBright,
+          'circle-stroke-width': 2,
+          'circle-stroke-opacity': 0.9,
+        },
+      })
+    }
+    map.setLayoutProperty(SELECTION_LINE_LAYER_ID, 'visibility', 'visible')
+    map.setLayoutProperty(SELECTION_ORIGIN_LAYER_ID, 'visibility', 'visible')
+
+    const labelElement = document.createElement('div')
+    labelElement.className = 'selection-effect__label'
+    labelElement.textContent = effect.label
+    labelElement.setAttribute('aria-hidden', 'true')
+    selectionLabelMarker = new maplibregl.Marker({ element: labelElement, anchor: 'bottom', offset: [0, -10] })
+      .setLngLat(toTuple(reducedMotion ? effect.lakeEdge : effect.origin))
+      .addTo(map)
+
+    if (reducedMotion) {
+      settleSelectionEffect(effect)
+      return
+    }
+
+    const startedAt = performance.now()
+    const animate = (now: number) => {
+      const elapsed = now - startedAt
+      const pingProgress = Math.min(1, elapsed / SONAR_PING_MS)
+      const lineProgress = Math.max(0, Math.min(1, (elapsed - SONAR_LINE_DELAY_MS) / SONAR_LINE_MS))
+      map.setPaintProperty(SELECTION_ORIGIN_LAYER_ID, 'circle-radius', 10 + pingProgress * 32)
+      map.setPaintProperty(SELECTION_ORIGIN_LAYER_ID, 'circle-stroke-opacity', 0.9 * (1 - pingProgress))
+      updateSelectionLine(effect, lineProgress)
+      if (lineProgress < 1) selectionFrame = requestAnimationFrame(animate)
+      else {
+        selectionFrame = undefined
+        settleSelectionEffect(effect)
+      }
+    }
+    selectionFrame = requestAnimationFrame(animate)
+  }
+
+  function updateSelectionLine(effect: SelectionEffect, progress: number) {
+    const source = map.getSource(SELECTION_SOURCE_ID)
+    if (!source || source.type !== 'geojson') return
+    ;(source as maplibregl.GeoJSONSource).setData(selectionData(effect, progress))
+    const current = interpolatePosition(effect.origin, effect.lakeEdge, progress)
+    selectionLabelMarker?.setLngLat(toTuple(current))
+  }
+
+  function settleSelectionEffect(effect: SelectionEffect) {
+    updateSelectionLine(effect, 1)
+    map.setPaintProperty(SELECTION_ORIGIN_LAYER_ID, 'circle-radius', 10)
+    map.setPaintProperty(SELECTION_ORIGIN_LAYER_ID, 'circle-stroke-opacity', 0.9)
   }
 
   // Old-map image (Requirements 7.3, 7.5, 7.6). Sources and layers can only be added once the

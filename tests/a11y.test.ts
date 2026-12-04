@@ -199,6 +199,7 @@ function controllerWith(reducedMotion: boolean) {
       log.haloOpacity.push(opacity)
       log.haloTransitionMs.push(ms)
     },
+    setSelectionEffect: noop,
     remove: noop,
   }
   const controller = createMapController({} as HTMLElement, config, () => map, {

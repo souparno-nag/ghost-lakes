@@ -44,6 +44,7 @@ import {
 import type { CityCoverage, CityLake } from '../src/lib/data.ts'
 import { evaluatePlace } from '../src/lib/evaluate.ts'
 import { darkStyleTransform } from '../src/map/style.ts'
+import type { SelectionEffect } from '../src/map/selectionEffect.ts'
 
 const config = JSON.parse(
   readFileSync(new URL('../src/cities/bangalore.json', import.meta.url), 'utf8'),
@@ -61,6 +62,7 @@ interface MockMap extends MapLike {
   oldMapCalls: { image: OldMapImage | null; fadeMs: number }[]
   haloCalls: { sources: readonly HaloSource[]; layers: readonly FillLayerSpecification[] }[]
   opacityCalls: { layerId: string; opacity: FillOpacity; transitionMs: number }[]
+  selectionCalls: { effect: SelectionEffect | null; reducedMotion: boolean }[]
   moving: boolean
   removed: boolean
   unsubscribed: boolean
@@ -78,6 +80,7 @@ function mockMap(): MockMap {
     oldMapCalls: [],
     haloCalls: [],
     opacityCalls: [],
+    selectionCalls: [],
     moving: false,
     removed: false,
     unsubscribed: false,
@@ -97,6 +100,8 @@ function mockMap(): MockMap {
     setHalos: (sources, layers) => map.haloCalls.push({ sources, layers }),
     setHaloOpacity: (layerId, opacity, transitionMs) =>
       map.opacityCalls.push({ layerId, opacity, transitionMs }),
+    setSelectionEffect: (effect, reducedMotion) =>
+      map.selectionCalls.push({ effect, reducedMotion }),
     remove() {
       map.removed = true
     },
@@ -514,5 +519,26 @@ describe('nearest-lake emphasis (6.4)', () => {
     const { map, controller } = setup(true)
     controller.emphasiseLake('lake-a')
     expect(map.opacityCalls.every((c) => c.transitionMs === 0)).toBe(true)
+  })
+})
+
+describe('selected-place sonar presentation', () => {
+  const effect: SelectionEffect = {
+    origin: [77.59, 12.97],
+    lakeEdge: [77.591, 12.971],
+    label: 'about 40 m',
+  }
+
+  it('forwards the existing result to the map without changing its coordinates or label', () => {
+    const { map, controller } = setup(false)
+    controller.showSelectionEffect(effect)
+    expect(map.selectionCalls).toEqual([{ effect, reducedMotion: false }])
+  })
+
+  it('requests the complete final effect immediately under reduced motion', () => {
+    const { map, controller } = setup(true)
+    controller.showSelectionEffect(effect)
+    expect(map.selectionCalls).toEqual([{ effect, reducedMotion: true }])
+    expect(map.selectionCalls[0]!.effect?.lakeEdge).toEqual(effect.lakeEdge)
   })
 })

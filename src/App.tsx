@@ -26,6 +26,7 @@ import { OLD_MAP_OPACITY, type PlaceOrigin, type SelectedPlace } from './map/map
 import { useCityData } from './map/useCityData.ts'
 import { useNominatimSearch } from './map/useNominatimSearch.ts'
 import { useOnlineStatus } from './map/useOnlineStatus.ts'
+import { selectionEffectFor } from './map/selectionEffect.ts'
 import './App.css'
 
 const config = ACTIVE_CITY
@@ -116,6 +117,17 @@ function App() {
     panel.kind === 'card' && evaluation && city
       ? formatResultCard(evaluation, city.config.oldMaps, city.overlays)
       : null
+  const selectionLabel =
+    evaluation?.verdict.distanceText && card?.detailText?.startsWith(evaluation.verdict.distanceText)
+      ? evaluation.verdict.distanceText
+      : (card?.detailText ?? null)
+  const selectionEffect = useMemo(
+    () =>
+      selected && evaluation?.nearest
+        ? selectionEffectFor(selected.lngLat, evaluation.nearest.lake, selectionLabel)
+        : null,
+    [selected, evaluation, selectionLabel],
+  )
   // Until overlays.json has loaded the Earliest_Available_Overlay is unknown, so the loading copy
   // gets null and reads "Summoning the old map…" rather than a year the data may not back.
   const stateView =
@@ -204,6 +216,7 @@ function App() {
         emphasisLakeId={emphasisLakeId}
         surgeLakeId={surgeLakeId}
         shimmerAtHistoricalEnd={shimmerAtHistoricalEnd}
+        selectionEffect={selectionEffect}
         onMapClick={onMapClick}
         className="app__map"
       />

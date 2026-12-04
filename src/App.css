@@ -495,6 +495,20 @@
 .map-view__caption a {
   color: var(--accent);
 }
+
+.selection-effect__label {
+  max-width: 230px;
+  padding: 6px 9px;
+  pointer-events: none;
+  color: var(--text-strong);
+  font: 600 0.75rem/1.25 var(--font-ui);
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  box-shadow: 0 0 18px var(--map-vignette);
+}
+
 /* Phone: the panel is a bottom sheet, so the caption stays at the top across the full width. */
 @media (max-width: 600px) {
   .map-view__caption {
