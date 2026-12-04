@@ -1,12 +1,5 @@
-// Neer's state panel (ghost-map Requirements 2.6, 3.11, 10.5, 10.6, 10.8, 13.1, 13.2).
-// Thin and hook-free, so tests can call it as a plain function and inspect the element tree.
-// It renders one `SystemStateView` from `systemState()` in `src/content/states.ts`: the
-// State_Copy beside Neer's water-drop mark, then each Next_Action as a control. All copy and
-// labels come from `states.ts`; none is written here. Neer appears only in this panel, which the
-// app renders only for a System_State, never over a Verdict.
-//
-// The caller binds `onRetry` to the right thing (a data reload or a search resubmit) and owns
-// the aria-live region the panel sits in, so a change of state is announced.
+// Neer's welcome and system-state presentation. Copy and actions remain sourced from states.ts.
+import { motion } from 'motion/react'
 import { NEER_LABEL, PRESETS_LABEL, RETRY_LABEL, type SystemStateView } from '../../content/states.ts'
 import { PresetChips, type Preset } from '../search/PresetChips.tsx'
 
@@ -15,34 +8,63 @@ export interface NeerStatePanelProps {
   presets: readonly Preset[]
   onRetry: () => void
   onPreset: (preset: Preset) => void
+  swooshing?: boolean
+  reducedMotion?: boolean
 }
 
-/** Neer: an original water-drop ghost with two eyes and a wavy hem. Drawn here, not reused. */
+/** Neer: an original water-drop ghost with expressive eyes, a wave and a wavy hem. */
 export function NeerMark() {
   return (
     <svg
       className="neer-mark"
       role="img"
       aria-label={NEER_LABEL}
-      viewBox="0 0 48 56"
-      width="48"
-      height="56"
+      viewBox="0 0 72 82"
+      width="66"
+      height="75"
       focusable="false"
     >
       <path
-        className="neer-mark__body"
-        d="M24 3 C24 3 7 23 7 35 L7 50 Q11 46 15 50 Q19 54 24 50 Q29 46 33 50 Q37 54 41 50 L41 35 C41 23 24 3 24 3 Z"
+        className="neer-mark__glow"
+        d="M36 4 C36 4 10 32 10 51 L10 72 Q17 64 23 72 Q30 80 36 72 Q43 64 49 72 Q56 80 62 72 L62 51 C62 32 36 4 36 4 Z"
       />
-      <ellipse className="neer-mark__eye" cx="18" cy="34" rx="2.6" ry="3.4" />
-      <ellipse className="neer-mark__eye" cx="30" cy="34" rx="2.6" ry="3.4" />
+      <path
+        className="neer-mark__body"
+        d="M36 5 C36 5 13 33 13 51 L13 70 Q18 65 24 71 Q30 77 36 71 Q42 65 48 71 Q54 77 59 70 L59 51 C59 33 36 5 36 5 Z"
+      />
+      <g className="neer-mark__eyes">
+        <ellipse className="neer-mark__eye" cx="28" cy="49" rx="3" ry="4" />
+        <ellipse className="neer-mark__eye" cx="44" cy="49" rx="3" ry="4" />
+      </g>
+      <path className="neer-mark__smile" d="M31 58 Q36 62 41 58" />
+      <path className="neer-mark__arm neer-mark__arm--wave" d="M56 52 Q67 45 66 35" />
+      <path className="neer-mark__arm neer-mark__arm--rest" d="M16 54 Q7 57 5 65" />
     </svg>
   )
 }
 
-export function NeerStatePanel({ view, presets, onRetry, onPreset }: NeerStatePanelProps) {
+export function NeerStatePanel({
+  view,
+  presets,
+  onRetry,
+  onPreset,
+  swooshing = false,
+  reducedMotion = false,
+}: NeerStatePanelProps) {
   const loading = view.id === 'loading'
+  const swoosh = swooshing && !reducedMotion
   return (
-    <section className="neer-state" data-state={view.id} aria-busy={loading}>
+    <motion.section
+      className="neer-state"
+      data-state={view.id}
+      data-swooshing={swoosh || undefined}
+      data-reduced-motion={reducedMotion || undefined}
+      aria-busy={loading}
+      initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+      animate={swoosh ? { opacity: 0, x: 150, y: -24, rotate: 12 } : { opacity: 1, x: 0, y: 0, rotate: 0 }}
+      exit={reducedMotion ? { opacity: 1 } : { opacity: 0, x: 150, y: -24, rotate: 12 }}
+      transition={reducedMotion ? { duration: 0 } : { duration: 0.32, ease: 'easeOut' }}
+    >
       <div className="neer-state__voice">
         <NeerMark />
         <p className="neer-state__copy">{view.copy}</p>
@@ -69,6 +91,6 @@ export function NeerStatePanel({ view, presets, onRetry, onPreset }: NeerStatePa
           })}
         </div>
       )}
-    </section>
+    </motion.section>
   )
 }

@@ -29,6 +29,7 @@ export function ResultCard({
       aria-labelledby="result-card-verdict"
       initial={immediate ? false : { y: 24, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
+      exit={immediate ? { opacity: 1 } : { y: 14, opacity: 0 }}
       transition={immediate ? { duration: 0 } : { type: 'spring', stiffness: 430, damping: 24 }}
     >
       <h2 id="result-card-verdict" className="result-card__verdict" aria-label={label}>

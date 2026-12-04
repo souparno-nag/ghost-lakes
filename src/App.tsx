@@ -3,7 +3,7 @@
 // `evaluatePlace`, the card text from `formatResultCard`; no verdict, distance or copy rule
 // lives here. The Active_City comes from `src/cities/active.ts`, never from a literal.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useReducedMotion } from 'motion/react'
+import { AnimatePresence, useReducedMotion } from 'motion/react'
 import { ACTIVE_CITY } from './cities/active.ts'
 import { systemState } from './content/states.ts'
 import { AboutDrawer } from './features/about/AboutDrawer.tsx'
@@ -189,16 +189,27 @@ function App() {
           onOpen={() => setAboutOpen(true)}
         />
         <div ref={slotRef} className="app__slot" tabIndex={-1} aria-live="polite">
-          {card ? (
-            <ResultCard
-              model={card}
-              verdictKind={evaluation?.verdict.kind}
-              onOpenAbout={() => setAboutOpen(true)}
-              reducedMotion={reducedMotion}
-            />
-          ) : stateView ? (
-            <NeerStatePanel view={stateView} presets={config.presets} onRetry={onRetry} onPreset={onStatePreset} />
-          ) : null}
+          <AnimatePresence mode="wait" initial={false}>
+            {card ? (
+              <ResultCard
+                key={selected ? `${selected.lngLat[0]}:${selected.lngLat[1]}` : 'result'}
+                model={card}
+                verdictKind={evaluation?.verdict.kind}
+                onOpenAbout={() => setAboutOpen(true)}
+                reducedMotion={reducedMotion}
+              />
+            ) : stateView ? (
+              <NeerStatePanel
+                key={stateView.id}
+                view={stateView}
+                presets={config.presets}
+                onRetry={onRetry}
+                onPreset={onStatePreset}
+                swooshing={search.pending}
+                reducedMotion={reducedMotion}
+              />
+            ) : null}
+          </AnimatePresence>
         </div>
         {card && (
           <section className="app__presets" aria-labelledby="try-another-place">

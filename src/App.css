@@ -319,56 +319,182 @@
   outline: 3px solid var(--focus);
   outline-offset: 4px;
 }
-/* Neer state panel */
+/* Neer state bubble */
 .neer-state {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-}
-.neer-state__voice {
-  display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 12px;
 }
-.neer-state__copy {
-  margin: 0;
-  color: var(--text-strong);
+
+.neer-state__voice {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
 }
+
+.neer-state__copy {
+  position: relative;
+  margin: 0;
+  padding: 12px 14px;
+  color: var(--text-strong);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  background: var(--panel-raised);
+  border: 1px solid var(--divider);
+  border-radius: 12px;
+}
+
+.neer-state__copy::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  background: var(--panel-raised);
+  border-left: 1px solid var(--divider);
+  border-bottom: 1px solid var(--divider);
+  transform: translateY(-50%) rotate(45deg);
+}
+
 .neer-state__actions {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
 }
+
 .neer-state__link {
   color: var(--accent);
+  font-weight: 700;
 }
+
 .neer-mark {
   flex: none;
+  overflow: visible;
+  filter: drop-shadow(0 0 9px var(--accent));
   animation: neer-float 4s ease-in-out infinite;
 }
+
+.neer-mark__glow {
+  fill: var(--accent);
+  fill-opacity: 0.1;
+}
+
 .neer-mark__body {
   fill: var(--accent);
   fill-opacity: 0.18;
-  stroke: var(--accent);
-  stroke-width: 2;
+  stroke: var(--spectral-bright);
+  stroke-width: 1.7;
 }
+
+.neer-mark__eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: neer-blink 5s ease-in-out infinite;
+}
+
 .neer-mark__eye {
   fill: var(--text-strong);
 }
+
+.neer-mark__smile,
+.neer-mark__arm {
+  fill: none;
+  stroke: var(--text-strong);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+.neer-mark__arm--wave {
+  transform-box: fill-box;
+  transform-origin: left bottom;
+}
+
+.neer-state[data-state='welcome'] .neer-mark__arm--wave {
+  animation: neer-wave 1.4s ease-in-out infinite;
+}
+
+.neer-state[data-state='loading'] .neer-mark {
+  animation: neer-buoy 1.1s ease-in-out infinite;
+}
+
+.neer-state[data-state='no-results'] .neer-mark,
+.neer-state[data-state='search-unavailable'] .neer-mark {
+  animation: neer-shrug 0.7s ease-out, neer-float 4s ease-in-out 0.7s infinite;
+}
+
+.neer-state[data-state='offline'] .neer-mark {
+  opacity: 0.48;
+}
+
+.neer-state[data-state='not-traced-yet'] .neer-mark {
+  animation: neer-peek 2.4s ease-in-out infinite;
+}
+
 @keyframes neer-float {
   0%,
   100% {
-    transform: translateY(0);
+    transform: translateY(0) rotate(-1deg);
   }
   50% {
-    transform: translateY(-3px);
+    transform: translateY(-5px) rotate(1deg);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .neer-mark {
-    animation: none;
+
+@keyframes neer-blink {
+  0%,
+  46%,
+  50%,
+  100% {
+    transform: scaleY(1);
+  }
+  48% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes neer-wave {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(24deg);
+  }
+}
+
+@keyframes neer-buoy {
+  0%,
+  100% {
+    transform: translateY(3px) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(2deg);
+  }
+}
+
+@keyframes neer-shrug {
+  0% {
+    transform: rotate(0) scale(1);
+  }
+  45% {
+    transform: rotate(180deg) scale(0.88);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes neer-peek {
+  0%,
+  100% {
+    transform: translateX(-18px) rotate(-5deg);
+  }
+  50% {
+    transform: translateX(1px) rotate(1deg);
   }
 }
 /* First-visit summoning */
