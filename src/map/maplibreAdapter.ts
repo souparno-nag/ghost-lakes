@@ -5,6 +5,7 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { THEME } from '../styles/theme.ts'
 import type { LngLat } from '../lib/geo.ts'
 import type { FillLayerSpecification, FillOpacity } from './layers.ts'
+import { compactAttributionForWidth } from './mapController.ts'
 import type {
   CoverageBounds,
   HaloSource,
@@ -201,6 +202,6 @@ export const createMaplibreMap: MapFactory = (options: MapCreateOptions) =>
       transformStyle: options.transformStyle,
       center: toTuple(options.center),
       zoom: options.zoom,
-      attributionControl: { compact: true },
+      attributionControl: { compact: compactAttributionForWidth(window.innerWidth) },
     }),
   )

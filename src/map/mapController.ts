@@ -183,6 +183,11 @@ export function oldMapImageFor(
 
 export type MapFactory = (options: MapCreateOptions) => MapLike
 
+/** MapLibre uses its compact attribution control only on screens narrower than 600 px. */
+export function compactAttributionForWidth(viewportWidth: number): boolean {
+  return viewportWidth < 600
+}
+
 /** Pure: the creation options for a city (Requirements 1.1, 1.4). */
 export function mapCreateOptions(container: HTMLElement, config: CityConfig): MapCreateOptions {
   return {

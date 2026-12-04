@@ -15,6 +15,7 @@ import {
   PLACE_ZOOM,
   cameraTargetFor,
   clickSelection,
+  compactAttributionForWidth,
   COVERAGE_FIT_PADDING_PX,
   coverageBounds,
   coverageFitPadding,
@@ -155,6 +156,13 @@ describe('initial camera (1.1, 1.4)', () => {
     expect(map.created!.zoom).toBe(config.zoom)
     expect(map.created!.style).toBe(LIBERTY_STYLE_URL)
     expect(map.created!.transformStyle).toBe(darkStyleTransform)
+  })
+
+  it('uses compact attribution below 600 px only', () => {
+    expect(compactAttributionForWidth(360)).toBe(true)
+    expect(compactAttributionForWidth(599)).toBe(true)
+    expect(compactAttributionForWidth(600)).toBe(false)
+    expect(compactAttributionForWidth(1280)).toBe(false)
   })
 
   it('does not move the camera or place a marker before a place is chosen', () => {
