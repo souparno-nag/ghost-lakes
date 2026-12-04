@@ -3,6 +3,7 @@
 // `evaluatePlace`, the card text from `formatResultCard`; no verdict, distance or copy rule
 // lives here. The Active_City comes from `src/cities/active.ts`, never from a literal.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useReducedMotion } from 'motion/react'
 import { ACTIVE_CITY } from './cities/active.ts'
 import { systemState } from './content/states.ts'
 import { AboutDrawer } from './features/about/AboutDrawer.tsx'
@@ -30,6 +31,7 @@ import './App.css'
 const config = ACTIVE_CITY
 
 function App() {
+  const reducedMotion = Boolean(useReducedMotion())
   const cityData = useCityData(config)
   const online = useOnlineStatus()
   const [selected, setSelected] = useState<SelectedPlace | null>(null)
@@ -93,6 +95,8 @@ function App() {
 
   const halos = useMemo(() => (city ? haloBands(city.lakes, city.overlays) : null), [city])
   const emphasisLakeId = emphasisLakeIdFor(evaluation)
+  const surgeLakeId =
+    evaluation?.verdict.kind === 'on' ? (evaluation.nearest?.lake.id ?? null) : null
   const proof = useMemo(
     () => (city ? proofModel(city.stats, city.overlays, city.config.oldMaps) : null),
     [city],
@@ -159,7 +163,12 @@ function App() {
         />
         <div ref={slotRef} className="app__slot" tabIndex={-1} aria-live="polite">
           {card ? (
-            <ResultCard model={card} />
+            <ResultCard
+              model={card}
+              verdictKind={evaluation?.verdict.kind}
+              onOpenAbout={() => setAboutOpen(true)}
+              reducedMotion={reducedMotion}
+            />
           ) : stateView ? (
             <NeerStatePanel view={stateView} presets={config.presets} onRetry={onRetry} onPreset={onStatePreset} />
           ) : null}
@@ -191,6 +200,7 @@ function App() {
         oldMap={oldMap}
         halos={halos}
         emphasisLakeId={emphasisLakeId}
+        surgeLakeId={surgeLakeId}
         onMapClick={onMapClick}
         className="app__map"
       />

@@ -107,10 +107,10 @@ export const HALO_COLOURS: Readonly<Record<HaloBandId, string>> = {
 }
 
 /** Resting and emphasised fill opacity per band. Stacked, these give the soft outward fade. */
-export const HALO_OPACITY: Readonly<Record<HaloBandId, { rest: number; emphasis: number }>> = {
-  near: { rest: 0.12, emphasis: 0.2 },
-  uncertainty: { rest: 0.2, emphasis: 0.32 },
-  bed: { rest: 0.38, emphasis: 0.62 },
+export const HALO_OPACITY: Readonly<Record<HaloBandId, { rest: number; emphasis: number; surge: number }>> = {
+  near: { rest: 0.12, emphasis: 0.2, surge: 0.3 },
+  uncertainty: { rest: 0.2, emphasis: 0.32, surge: 0.48 },
+  bed: { rest: 0.38, emphasis: 0.62, surge: 0.82 },
 }
 
 /** Bottom to top: the faintest, widest band first so the bed sits brightest on top. */
@@ -124,6 +124,12 @@ export function haloOpacity(band: HaloBandId, emphasisLakeId: string | null): Fi
   const { rest, emphasis } = HALO_OPACITY[band]
   if (emphasisLakeId === null) return rest
   return ['case', ['==', ['get', 'lakeId'], emphasisLakeId], emphasis, rest]
+}
+
+/** A short brighter state for an on-bed verdict reveal; geometry and lake choice stay unchanged. */
+export function haloSurgeOpacity(band: HaloBandId, lakeId: string): FillOpacity {
+  const { rest, surge } = HALO_OPACITY[band]
+  return ['case', ['==', ['get', 'lakeId'], lakeId], surge, rest]
 }
 
 /**

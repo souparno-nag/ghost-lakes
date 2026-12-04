@@ -202,34 +202,113 @@
 }
 
 /* Result card */
+.result-card {
+  padding-top: 4px;
+}
+
 .result-card__verdict {
-  margin: 0 0 4px;
-  font-size: 1.4rem;
-  line-height: 1.25;
+  position: relative;
+  margin: 0 0 14px;
+  padding-bottom: 9px;
   color: var(--text-strong);
+  font-size: clamp(1.75rem, 3vw, 2rem);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+}
+
+.result-card__words,
+.result-card__word {
+  display: inline;
+}
+
+.result-card__ripple {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 74px;
+  height: 3px;
+  transform-origin: left center;
+  background: var(--accent);
+  border-radius: 999px;
+  box-shadow: 18px 0 0 -1px var(--divider), 0 0 14px var(--accent);
+}
+
+.result-card[data-verdict='not-near'] .result-card__ripple {
+  background: var(--verdict-muted);
+  box-shadow: 18px 0 0 -1px var(--divider);
 }
 
 .result-card__distance {
-  margin: 0 0 4px;
+  margin: 0 0 6px;
+  color: var(--text-strong);
+  font-size: 1rem;
+  line-height: 1.45;
 }
+
 .result-card__alignment {
-  margin: 0 0 10px;
+  margin: 0 0 16px;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
 }
+
+.result-card__lake {
+  margin: 16px 0 12px;
+  padding: 12px 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--sepia);
+  font-family: var(--font-map);
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.1;
+  border-top: 1px solid var(--divider);
+  border-bottom: 1px solid var(--divider);
+}
+
+.result-card__lake span:last-child {
+  color: var(--text-muted);
+  font-size: 1rem;
+}
+
 .result-card__facts {
   margin: 0;
   display: grid;
-  gap: 6px;
+  gap: 0;
+}
+
+.result-card__facts div {
+  padding: 8px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 12px;
+  border-bottom: 1px solid var(--divider);
 }
 
 .result-card__facts dt {
-  font-size: 0.85rem;
   color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 .result-card__facts dd {
   margin: 0;
+  color: var(--text);
+  font-size: 0.8125rem;
+}
+
+.result-card__about {
+  margin-top: 14px;
+  padding: 4px 0;
+  color: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--divider);
+  cursor: pointer;
 }
 
 /* Card slot: a persistent aria-live region; focus lands here after a Next_Action is used. */

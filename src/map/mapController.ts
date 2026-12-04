@@ -18,6 +18,7 @@ import {
   haloLayerId,
   haloLayerSpecs,
   haloOpacity,
+  haloSurgeOpacity,
   type FillLayerSpecification,
   type FillOpacity,
   type HaloBands,
@@ -140,6 +141,11 @@ export const HALO_LAYER_IDS: readonly string[] = haloLayerSpecs().map((layer) =>
 
 /** Transition when the emphasised lake changes; 0 when reduced motion is preferred (12.3). */
 export const HALO_EMPHASIS_MS = 300
+/** Hold the brighter on-bed reveal before returning to the steady emphasis. */
+export const HALO_SURGE_HOLD_MS = 600
+/** Fast rise and gentle settle around the surge hold. */
+export const HALO_SURGE_RISE_MS = 140
+export const HALO_SURGE_SETTLE_MS = 260
 
 /** Pure: the three band sources, bottom to top, keyed by `HALO_SOURCE_IDS`. */
 export function haloSources(bands: HaloBands): HaloSource[] {
@@ -257,6 +263,8 @@ export interface MapController {
    * `fill-opacity` paint changes; the geometry is never rebuilt.
    */
   emphasiseLake(lakeId: string | null): void
+  /** Briefly brightens the selected on-bed lake, then restores the current steady emphasis. */
+  surgeLake(lakeId: string | null): void
   destroy(): void
 }
 
@@ -268,6 +276,7 @@ export function createMapController(
 ): MapController {
   const map = createMap(mapCreateOptions(container, config))
   let emphasis: string | null = null
+  let surgeTimer: ReturnType<typeof setTimeout> | undefined
 
   const unsubscribeClick = map.onClick((click) => {
     const lngLat = clickSelection(click, map.isMoving())
@@ -302,7 +311,28 @@ export function createMapController(
         map.setHaloOpacity(haloLayerId(band), haloOpacity(band, lakeId), transitionMs)
       }
     },
+    surgeLake(lakeId) {
+      clearTimeout(surgeTimer)
+      surgeTimer = undefined
+      const reduced = options.prefersReducedMotion()
+      if (!lakeId || reduced) {
+        for (const band of HALO_BAND_ORDER) {
+          map.setHaloOpacity(haloLayerId(band), haloOpacity(band, emphasis), reduced ? 0 : HALO_SURGE_SETTLE_MS)
+        }
+        return
+      }
+      for (const band of HALO_BAND_ORDER) {
+        map.setHaloOpacity(haloLayerId(band), haloSurgeOpacity(band, lakeId), HALO_SURGE_RISE_MS)
+      }
+      surgeTimer = setTimeout(() => {
+        surgeTimer = undefined
+        for (const band of HALO_BAND_ORDER) {
+          map.setHaloOpacity(haloLayerId(band), haloOpacity(band, emphasis), HALO_SURGE_SETTLE_MS)
+        }
+      }, HALO_SURGE_HOLD_MS)
+    },
     destroy() {
+      clearTimeout(surgeTimer)
       unsubscribeClick()
       map.remove()
     },

@@ -26,7 +26,7 @@ import { sliderSteps } from '../src/features/time-slider/steps.ts'
 import { parseCityData } from '../src/lib/data.ts'
 import { evaluatePlace } from '../src/lib/evaluate.ts'
 import type { LngLat } from '../src/lib/geo.ts'
-import { haloBands } from '../src/map/layers.ts'
+import { HALO_BAND_ORDER, haloBands, haloOpacity, type FillOpacity } from '../src/map/layers.ts'
 import {
   createMapController,
   type CameraTarget,
@@ -178,10 +178,11 @@ interface MotionLog {
   jumpTo: CameraTarget[]
   fadeMs: number[]
   haloTransitionMs: number[]
+  haloOpacity: FillOpacity[]
 }
 
 function controllerWith(reducedMotion: boolean) {
-  const log: MotionLog = { flyTo: [], jumpTo: [], fadeMs: [], haloTransitionMs: [] }
+  const log: MotionLog = { flyTo: [], jumpTo: [], fadeMs: [], haloTransitionMs: [], haloOpacity: [] }
   const map: MapLike = {
     onClick: () => noop,
     isMoving: () => false,
@@ -191,7 +192,10 @@ function controllerWith(reducedMotion: boolean) {
     setMarker: noop,
     setOldMapImage: (_image, fadeMs) => log.fadeMs.push(fadeMs),
     setHalos: noop,
-    setHaloOpacity: (_id, _opacity, ms) => log.haloTransitionMs.push(ms),
+    setHaloOpacity: (_id, opacity, ms) => {
+      log.haloOpacity.push(opacity)
+      log.haloTransitionMs.push(ms)
+    },
     remove: noop,
   }
   const controller = createMapController({} as HTMLElement, config, () => map, {
@@ -203,6 +207,8 @@ function controllerWith(reducedMotion: boolean) {
   controller.showPlace({ lngLat: preset.lngLat, origin: 'preset' })
   controller.showOldMap(overlays[0]!)
   controller.emphasiseLake(city.lakes[0]!.id)
+  controller.surgeLake(city.lakes[0]!.id)
+  controller.destroy()
   return log
 }
 
@@ -222,6 +228,9 @@ describe('reduced motion (12.3)', () => {
     expect(log.fadeMs).toEqual([0])
     expect(log.haloTransitionMs.length).toBeGreaterThan(0)
     expect(log.haloTransitionMs.every((ms) => ms === 0)).toBe(true)
+    expect(log.haloOpacity.slice(-HALO_BAND_ORDER.length)).toEqual(
+      HALO_BAND_ORDER.map((band) => haloOpacity(band, city.lakes[0]!.id)),
+    )
   })
 
   it('the stylesheet turns off every CSS animation and transition under prefers-reduced-motion', () => {
@@ -247,7 +256,7 @@ describe('Result_Card as text (12.4)', () => {
     expect(model).not.toBeNull()
     expect(model!.detailText).toMatch(/^about \d+ m from the edge/)
     const card = renderToStaticMarkup(createElement(ResultCard, { model: model! }))
-    expect(card).toMatch(new RegExp(`<h2[^>]*>${model!.label}</h2>`))
+    expect(card).toContain(`aria-label="${model!.label}"`)
     expect(card).toContain(model!.lake!.name)
     expect(card).toContain(model!.detailText!)
     expect(card).toContain(String(model!.lake!.sourceYear))

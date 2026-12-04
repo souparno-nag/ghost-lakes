@@ -1,42 +1,94 @@
-// Thin Result_Card (ghost-map Requirements 5.1, 5.8, 12.4). Renders a `ResultCardModel` from
-// `formatResultCard` as text, so the verdict, the nearest lake and the distance are all readable
-// without the map. No verdict, distance or wording rule lives here; the strings come from
-// `format.ts` and `src/lib/verdict.ts`. Plain, serious wording only (data-honesty rule 7).
+// Thin Result_Card. It renders the existing model unchanged; motion only controls presentation.
+import { motion } from 'motion/react'
+import { ABOUT_TITLE } from '../../content/states.ts'
+import type { VerdictKind } from '../../lib/verdict.ts'
 import type { ResultCardModel } from './format.ts'
 
 export interface ResultCardProps {
   model: ResultCardModel
+  verdictKind?: VerdictKind
+  onOpenAbout?: () => void
+  /** Test seam; App supplies the current operating-system preference. */
+  reducedMotion?: boolean
 }
 
-export function ResultCard({ model }: ResultCardProps) {
+export function ResultCard({
+  model,
+  verdictKind,
+  onOpenAbout,
+  reducedMotion = false,
+}: ResultCardProps) {
   const { label, detailText, alignmentNote, lake } = model
+  const words = label.split(' ')
+  const immediate = reducedMotion
   return (
-    <section className="result-card" aria-live="polite" aria-labelledby="result-card-verdict">
-      <h2 id="result-card-verdict" className="result-card__verdict">
-        {label}
+    <motion.section
+      className="result-card"
+      data-verdict={verdictKind}
+      aria-live="polite"
+      aria-labelledby="result-card-verdict"
+      initial={immediate ? false : { y: 24, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={immediate ? { duration: 0 } : { type: 'spring', stiffness: 430, damping: 24 }}
+    >
+      <h2 id="result-card-verdict" className="result-card__verdict" aria-label={label}>
+        <span className="result-card__words" aria-hidden="true">
+          {words.map((word, index) => (
+            <motion.span
+              className="result-card__word"
+              key={`${word}-${index}`}
+              initial={immediate ? false : { opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={
+                immediate ? { duration: 0 } : { duration: 0.24, delay: 0.12 + index * 0.08 }
+              }
+            >
+              {word}
+              {index < words.length - 1 ? ' ' : ''}
+            </motion.span>
+          ))}
+        </span>
+        <motion.span
+          className="result-card__ripple"
+          aria-hidden="true"
+          initial={immediate ? false : { scaleX: 0, opacity: 0 }}
+          animate={{ scaleX: 1, opacity: 1 }}
+          transition={immediate ? { duration: 0 } : { duration: 0.42, delay: 0.24 }}
+        />
       </h2>
       {detailText && <p className="result-card__distance">{detailText}</p>}
       {alignmentNote && <p className="result-card__alignment">{alignmentNote}</p>}
       {lake && (
-        <dl className="result-card__facts">
-          <div>
-            <dt>Nearest traced lake</dt>
-            <dd>{lake.name}</dd>
-          </div>
-          <div>
-            <dt>Traced from</dt>
-            <dd>{lake.sourceMapText}</dd>
-          </div>
-          <div>
-            <dt>On the old map</dt>
-            <dd>{lake.confidenceText}</dd>
-          </div>
-          <div>
-            <dt>Today</dt>
-            <dd>{lake.todayText}</dd>
-          </div>
-        </dl>
+        <>
+          <p className="result-card__lake">
+            <span>{lake.name}</span>
+            <span>{lake.sourceYear}</span>
+          </p>
+          <dl className="result-card__facts">
+            <div>
+              <dt>Nearest traced lake</dt>
+              <dd>{lake.name}</dd>
+            </div>
+            <div>
+              <dt>Traced from</dt>
+              <dd>{lake.sourceMapText}</dd>
+            </div>
+            <div>
+              <dt>On the old map</dt>
+              <dd>{lake.confidenceText}</dd>
+            </div>
+            <div>
+              <dt>Today</dt>
+              <dd>{lake.todayText}</dd>
+            </div>
+          </dl>
+        </>
       )}
-    </section>
+      {onOpenAbout && (
+        <button className="result-card__about" type="button" onClick={onOpenAbout}>
+          {ABOUT_TITLE}
+        </button>
+      )}
+    </motion.section>
   )
 }
