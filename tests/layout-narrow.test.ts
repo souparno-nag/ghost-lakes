@@ -173,7 +173,7 @@ describe('narrow-viewport layout at 360 px (Requirement 12.5)', () => {
   // real Bengaluru steps.
   it('places the Time_Slider inside the panel, after the card slot', () => {
     const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
-    const aside = /<aside className="app__panel"[\s\S]*?<\/aside>/.exec(app)?.[0] ?? ''
+    const aside = /<aside[^>]*className="app__panel"[\s\S]*?<\/aside>/.exec(app)?.[0] ?? ''
     const slot = aside.indexOf('className="app__slot"')
     const slider = aside.indexOf('<TimeSlider')
     expect(aside.indexOf('<SearchBox')).toBeGreaterThanOrEqual(0)

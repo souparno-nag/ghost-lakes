@@ -2,7 +2,7 @@
 // hands slices to components. Which panel shows comes from `selectPanel`, the verdict from
 // `evaluatePlace`, the card text from `formatResultCard`; no verdict, distance or copy rule
 // lives here. The Active_City comes from `src/cities/active.ts`, never from a literal.
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ACTIVE_CITY } from './cities/active.ts'
 import { systemState } from './content/states.ts'
 import { ResultCard } from './features/result-card/ResultCard.tsx'
@@ -34,6 +34,24 @@ function App() {
   const online = useOnlineStatus()
   const [selected, setSelected] = useState<SelectedPlace | null>(null)
   const [sliderPosition, setSliderPosition] = useState(0)
+  const [bottomSheetHeight, setBottomSheetHeight] = useState(0)
+  const panelRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const panel = panelRef.current
+    if (!panel) return
+    const update = () => {
+      const mobile = window.matchMedia('(max-width: 599px)').matches
+      setBottomSheetHeight(mobile ? Math.ceil(panel.getBoundingClientRect().height) : 0)
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(panel)
+    window.addEventListener('resize', update)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', update)
+    }
+  }, [])
 
   const onSearchResult = useCallback((lngLat: LngLat) => setSelected({ lngLat, origin: 'search' }), [])
   const search = useNominatimSearch({ bbox: config.bbox, online, onResult: onSearchResult })
@@ -121,7 +139,7 @@ function App() {
   // z-index keeps the panel drawn above the map.
   return (
     <div className="app">
-      <aside className="app__panel" aria-label={`Ghost Lakes, ${config.name}`}>
+      <aside ref={panelRef} className="app__panel" aria-label={`Ghost Lakes, ${config.name}`}>
         <header className="app__header">
           <h1>Ghost Lakes</h1>
           <p>Find the lakes your city forgot.</p>
@@ -160,6 +178,7 @@ function App() {
       <MapView
         config={config}
         coverage={city?.coverage ?? null}
+        bottomPadding={bottomSheetHeight}
         selected={selected}
         oldMap={oldMap}
         halos={halos}

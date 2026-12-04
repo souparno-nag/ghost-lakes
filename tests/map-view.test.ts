@@ -17,6 +17,7 @@ import {
   clickSelection,
   COVERAGE_FIT_PADDING_PX,
   coverageBounds,
+  coverageFitPadding,
   createMapController,
   type CoverageBounds,
   HALO_EMPHASIS_MS,
@@ -25,6 +26,7 @@ import {
   type MapClickInfo,
   type MapCreateOptions,
   type MapLike,
+  type MapPadding,
   type OldMapImage,
   oldMapImageFor,
   overlayImageUrl,
@@ -53,7 +55,7 @@ interface MockMap extends MapLike {
   created: MapCreateOptions | null
   flyCalls: CameraTarget[]
   jumpCalls: CameraTarget[]
-  fitBoundsCalls: { bounds: CoverageBounds; padding: number }[]
+  fitBoundsCalls: { bounds: CoverageBounds; padding: number | MapPadding }[]
   markers: (LngLat | null)[]
   oldMapCalls: { image: OldMapImage | null; fadeMs: number }[]
   haloCalls: { sources: readonly HaloSource[]; layers: readonly FillLayerSpecification[] }[]
@@ -177,6 +179,13 @@ describe('initial camera (1.1, 1.4)', () => {
         padding: COVERAGE_FIT_PADDING_PX,
       },
     ])
+  })
+
+  it('adds the mobile bottom-sheet height to the lower fit padding', () => {
+    const { map, controller } = setup()
+    controller.fitCoverage(tracedCoverage, 320)
+    expect(coverageFitPadding(320)).toEqual({ top: 40, right: 40, bottom: 360, left: 40 })
+    expect(map.fitBoundsCalls[0]!.padding).toEqual({ top: 40, right: 40, bottom: 360, left: 40 })
   })
 
   it('does not fit bounds when no coverage polygons loaded', () => {

@@ -5,7 +5,15 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { THEME } from '../styles/theme.ts'
 import type { LngLat } from '../lib/geo.ts'
 import type { FillLayerSpecification, FillOpacity } from './layers.ts'
-import type { HaloSource, MapCreateOptions, MapFactory, MapLike, OldMapImage } from './mapController.ts'
+import type {
+  CoverageBounds,
+  HaloSource,
+  MapCreateOptions,
+  MapFactory,
+  MapLike,
+  MapPadding,
+  OldMapImage,
+} from './mapController.ts'
 
 const OLD_MAP_SOURCE_ID = 'ghost-old-map'
 const OLD_MAP_LAYER_ID = 'ghost-old-map-raster'
@@ -27,6 +35,7 @@ export function adaptMaplibreMap(map: maplibregl.Map): MapLike {
   let hideTimer: ReturnType<typeof setTimeout> | undefined
   let fadeFrame: number | undefined
   let latestHalos: { sources: readonly HaloSource[]; layers: readonly FillLayerSpecification[] } | null = null
+  let latestFit: { bounds: CoverageBounds; padding: number | MapPadding } | null = null
   // Latest opacity per halo layer, replayed after the halos are first added on `load`.
   const haloOpacities = new Map<string, FillOpacity>()
 
@@ -35,6 +44,7 @@ export function adaptMaplibreMap(map: maplibregl.Map): MapLike {
       styleReady = true
       if (latestHalos) applyHalos(latestHalos.sources, latestHalos.layers)
       if (latestOldMap) applyOldMap(latestOldMap.image, latestOldMap.fadeMs)
+      if (latestFit) applyFit(latestFit.bounds, latestFit.padding)
     })
   }
 
@@ -59,7 +69,8 @@ export function adaptMaplibreMap(map: maplibregl.Map): MapLike {
       map.jumpTo({ center: toTuple(target.center), zoom: target.zoom })
     },
     fitBounds: (bounds, padding) => {
-      map.fitBounds([toTuple(bounds[0]), toTuple(bounds[1])], { padding, duration: 0 })
+      latestFit = { bounds, padding }
+      if (styleReady) applyFit(bounds, padding)
     },
     setMarker(lngLat) {
       if (!lngLat) {
@@ -91,6 +102,21 @@ export function adaptMaplibreMap(map: maplibregl.Map): MapLike {
       marker = null
       map.remove()
     },
+  }
+
+  function applyFit(bounds: CoverageBounds, padding: number | MapPadding) {
+    const options =
+      typeof padding === 'number'
+        ? { padding, duration: 0 }
+        : {
+            padding: padding.top,
+            // MapLibre applies the fit offset symmetrically while calculating the camera. A
+            // quarter of the covered height shifts the fitted bounds by half that height,
+            // centring them in the visible area above the sheet.
+            offset: [0, -(padding.bottom - padding.top) / 4] as [number, number],
+            duration: 0,
+          }
+    map.fitBounds([toTuple(bounds[0]), toTuple(bounds[1])], options)
   }
 
   // Lake halos (Requirements 6.1, 6.4). Added on top of the style; the old-map raster is inserted

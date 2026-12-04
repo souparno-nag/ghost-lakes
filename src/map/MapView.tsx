@@ -31,6 +31,8 @@ export interface MapViewProps {
   config: CityConfig
   /** Traced map coverage; the initial camera fits this extent when data becomes ready. */
   coverage?: readonly CityCoverage[] | null
+  /** Height of the mobile bottom sheet over the map, or 0 on larger screens. */
+  bottomPadding?: number
   selected: SelectedPlace | null
   /** The selected Time_Slider step's old map, or `null` for today. */
   oldMap?: ShownOldMap | null
@@ -56,6 +58,7 @@ function prefersReducedMotion(): boolean {
 export function MapView({
   config,
   coverage = null,
+  bottomPadding = 0,
   selected,
   oldMap = null,
   halos = null,
@@ -86,8 +89,8 @@ export function MapView({
   }, [config, createMap])
 
   useEffect(() => {
-    if (coverage) controllerRef.current?.fitCoverage(coverage)
-  }, [coverage, config, createMap])
+    if (coverage) controllerRef.current?.fitCoverage(coverage, bottomPadding)
+  }, [coverage, bottomPadding, config, createMap])
 
   useEffect(() => {
     controllerRef.current?.showPlace(selected)

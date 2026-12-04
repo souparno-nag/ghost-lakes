@@ -62,8 +62,24 @@ export interface CameraTarget {
 
 /** Coverage extent as southwest and northeast [lng, lat] corners. */
 export type CoverageBounds = readonly [LngLat, LngLat]
+export interface MapPadding {
+  top: number
+  right: number
+  bottom: number
+  left: number
+}
 /** Padding around the traced coverage when it becomes available. */
 export const COVERAGE_FIT_PADDING_PX = 40
+/** Base map padding plus room for an overlaid mobile bottom sheet. */
+export function coverageFitPadding(bottomSheetHeight: number): number | MapPadding {
+  if (bottomSheetHeight <= 0) return COVERAGE_FIT_PADDING_PX
+  return {
+    top: COVERAGE_FIT_PADDING_PX,
+    right: COVERAGE_FIT_PADDING_PX,
+    bottom: COVERAGE_FIT_PADDING_PX + bottomSheetHeight,
+    left: COVERAGE_FIT_PADDING_PX,
+  }
+}
 
 /** The slice of a MapLibre map the controller uses. Implemented by `adaptMaplibreMap`. */
 export interface MapLike {
@@ -76,7 +92,7 @@ export interface MapLike {
   /** Instant camera move, used when reduced motion is preferred. */
   jumpTo(target: CameraTarget): void
   /** Fits all traced coverage in view after the coverage data loads. */
-  fitBounds(bounds: CoverageBounds, padding: number): void
+  fitBounds(bounds: CoverageBounds, padding: number | MapPadding): void
   /** Shows the Selected_Place marker at `lngLat`, or removes it when `null`. */
   setMarker(lngLat: LngLat | null): void
   /**
@@ -223,8 +239,8 @@ export interface MapControllerOptions {
 }
 
 export interface MapController {
-  /** Fits the initial map view to all traced coverage polygons. */
-  fitCoverage(coverage: readonly CityCoverage[]): void
+  /** Fits the initial map view to all traced coverage polygons and clears an overlaid bottom sheet. */
+  fitCoverage(coverage: readonly CityCoverage[], bottomSheetHeight?: number): void
   /** Places (or clears) the marker and moves the camera for search and preset selections. */
   showPlace(place: SelectedPlace | null): void
   /** Sets the old-map image; an explicit opacity follows the continuous slider with no transition. */
@@ -254,9 +270,9 @@ export function createMapController(
   })
 
   return {
-    fitCoverage(coverage) {
+    fitCoverage(coverage, bottomSheetHeight = 0) {
       const bounds = coverageBounds(coverage)
-      if (bounds) map.fitBounds(bounds, COVERAGE_FIT_PADDING_PX)
+      if (bounds) map.fitBounds(bounds, coverageFitPadding(bottomSheetHeight))
     },
     showPlace(place) {
       map.setMarker(place ? [place.lngLat[0], place.lngLat[1]] : null)
