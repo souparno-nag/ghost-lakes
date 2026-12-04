@@ -1,6 +1,7 @@
-import { APP_TAGLINE, APP_TITLE_GHOST, APP_TITLE_LAKES } from '../../content/states.ts'
+import type { RefObject } from 'react'
+import { ABOUT_TITLE, APP_TAGLINE, APP_TITLE_GHOST, APP_TITLE_LAKES } from '../../content/states.ts'
 
-/** Product identity only. Secondary actions join this row in the About-drawer step. */
+/** Product identity. The visually adjacent trigger follows search in the DOM to keep search first. */
 export function AppHeader() {
   return (
     <header className="app-header">
@@ -14,5 +15,24 @@ export function AppHeader() {
       </h1>
       <p className="app-header__tagline">{APP_TAGLINE}</p>
     </header>
+  )
+}
+
+export interface AboutTriggerProps {
+  onOpen: () => void
+  buttonRef?: RefObject<HTMLButtonElement | null>
+}
+
+export function AboutTrigger({ onOpen, buttonRef }: AboutTriggerProps) {
+  return (
+    <button
+      ref={buttonRef}
+      className="app-header__about"
+      type="button"
+      onClick={onOpen}
+      aria-haspopup="dialog"
+    >
+      {ABOUT_TITLE}
+    </button>
   )
 }

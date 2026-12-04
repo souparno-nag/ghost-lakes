@@ -49,6 +49,13 @@ export const APP_TITLE_LAKES = 'Lakes'
 export const APP_TAGLINE = 'Find the lakes your city forgot.'
 export const SEARCH_SUBMIT_LABEL = 'Search'
 export const searchLabel = (cityName: string): string => `Search an address in ${cityName}`
+export const ABOUT_TITLE = 'How we know'
+export const ABOUT_CLOSE_LABEL = 'Close How we know'
+export const TRACE_YOUR_CITY_LABEL = 'Trace your city'
+export const SPECS_LABEL = 'Read the project specs'
+export const KIRO_LOG_LABEL = 'See how Kiro helped'
+export const ABOUT_SPECS_URL = `${REPO_FILE_URL}/.kiro/specs/ghost-map/requirements.md`
+export const ABOUT_KIRO_LOG_URL = `${REPO_FILE_URL}/docs/kiro-log.md`
 
 /** The not-traced-yet Next_Action: the Trace_Guide on GitHub (Requirements 10.3, 15.3). */
 export const TRACE_GUIDE_ACTION: NextAction = {

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { AppHeader } from '../src/features/header/AppHeader.tsx'
+import { AboutTrigger, AppHeader } from '../src/features/header/AppHeader.tsx'
 
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8')
 
@@ -18,5 +18,11 @@ describe('AppHeader', () => {
     expect(css).toMatch(/\.wordmark__ghost\s*\{[^}]*font-family:\s*var\(--font-ui\)/s)
     expect(css).toMatch(/\.wordmark__lakes\s*\{[^}]*font-family:\s*var\(--font-map\)/s)
     expect(css).toMatch(/\.wordmark__lakes\s*\{[^}]*text-shadow:/s)
+  })
+
+  it('renders the quiet evidence trigger as a native dialog button', () => {
+    const html = renderToStaticMarkup(createElement(AboutTrigger, { onOpen: () => {} }))
+    expect(html).toContain('<button class="app-header__about"')
+    expect(html).toContain('aria-haspopup="dialog"')
   })
 })

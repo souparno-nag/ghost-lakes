@@ -5,14 +5,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ACTIVE_CITY } from './cities/active.ts'
 import { systemState } from './content/states.ts'
+import { AboutDrawer } from './features/about/AboutDrawer.tsx'
 import { ResultCard } from './features/result-card/ResultCard.tsx'
-import { AppHeader } from './features/header/AppHeader.tsx'
+import { AboutTrigger, AppHeader } from './features/header/AppHeader.tsx'
 import { formatResultCard } from './features/result-card/format.ts'
-import { ProofPanel } from './features/proof/ProofPanel.tsx'
 import { proofModel } from './features/proof/proof.ts'
 import { PresetChips, type Preset } from './features/search/PresetChips.tsx'
 import { SearchBox } from './features/search/SearchBox.tsx'
-import { SourcesPanel } from './features/sources/SourcesPanel.tsx'
 import { sourceCredits } from './features/sources/sources.ts'
 import { NeerStatePanel } from './features/states/NeerStatePanel.tsx'
 import { TimeSlider } from './features/time-slider/TimeSlider.tsx'
@@ -36,6 +35,8 @@ function App() {
   const [selected, setSelected] = useState<SelectedPlace | null>(null)
   const [sliderPosition, setSliderPosition] = useState(0)
   const [bottomSheetHeight, setBottomSheetHeight] = useState(0)
+  const [aboutOpen, setAboutOpen] = useState(false)
+  const aboutButtonRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLElement>(null)
   useEffect(() => {
     const panel = panelRef.current
@@ -152,6 +153,10 @@ function App() {
           pending={search.pending}
           cityName={config.name}
         />
+        <AboutTrigger
+          buttonRef={aboutButtonRef}
+          onOpen={() => setAboutOpen(true)}
+        />
         <div ref={slotRef} className="app__slot" tabIndex={-1} aria-live="polite">
           {card ? (
             <ResultCard model={card} />
@@ -170,9 +175,14 @@ function App() {
           position={sliderPosition}
           onPositionChange={setSliderPosition}
         />
-        {proof && <ProofPanel model={proof} />}
-        {credits && <SourcesPanel credits={credits} />}
       </aside>
+      <AboutDrawer
+        open={aboutOpen}
+        onClose={() => setAboutOpen(false)}
+        proof={proof}
+        credits={credits}
+        returnFocusRef={aboutButtonRef}
+      />
       <MapView
         config={config}
         coverage={city?.coverage ?? null}

@@ -39,6 +39,20 @@
   gap: 2px;
 }
 
+.app-header__about {
+  position: absolute;
+  top: 22px;
+  right: 24px;
+  padding: 6px 0;
+  color: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--divider);
+  cursor: pointer;
+}
+
 .wordmark {
   margin: 0;
   color: var(--text-strong);
@@ -278,6 +292,98 @@
     animation: none;
   }
 }
+/* About drawer */
+.about-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+}
+
+.about-layer__backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  background: color-mix(in srgb, var(--map-vignette) 78%, transparent);
+}
+
+.about-drawer {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(440px, calc(100% - 32px));
+  overflow-y: auto;
+  pointer-events: auto;
+  color: var(--text);
+  background: var(--panel);
+  border-left: 1px solid var(--divider);
+  box-shadow: -24px 0 64px var(--map-vignette);
+}
+
+.about-drawer__header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  min-height: 88px;
+  padding: 24px 28px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--divider);
+}
+
+.about-drawer__header h2 {
+  margin: 0;
+  color: var(--text-strong);
+  font-family: var(--font-map);
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.about-drawer__close {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  color: var(--text-strong);
+  font-size: 1.75rem;
+  line-height: 1;
+  background: var(--panel-raised);
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.about-drawer__body {
+  padding: 12px 28px 40px;
+  display: grid;
+  gap: 8px;
+}
+
+.about-drawer .info-panel {
+  padding: 18px 0;
+}
+
+.about-drawer__links {
+  padding-top: 20px;
+  display: grid;
+  gap: 10px;
+  border-top: 1px solid var(--divider);
+}
+
+.about-drawer__links a {
+  min-height: 44px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+  background: var(--panel-raised);
+  border: 1px solid var(--divider);
+  border-radius: 12px;
+}
+
 /* Map_View wrapper: the MapLibre canvas fills it; the old-map caption sits on top. */
 .map-view__canvas {
   position: absolute;

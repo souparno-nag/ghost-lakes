@@ -87,15 +87,18 @@ function focusables(html: string): string[] {
 const html = (part: string) => renderToStaticMarkup(PANEL_PARTS[part]!)
 
 describe('focus order (12.1)', () => {
-  it('the app panel renders search, card slot, presets, slider, proof and sources in that order, before the map', () => {
+  it('keeps primary controls in the panel and moves proof and sources into the drawer before the map', () => {
     const app = read('../src/App.tsx')
     const aside = app.slice(app.indexOf('<aside'), app.indexOf('</aside>'))
-    const order = ['<SearchBox', 'app__slot', '<PresetChips', '<TimeSlider', '<ProofPanel', '<SourcesPanel'].map(
-      (marker) => aside.indexOf(marker),
+    const primaryOrder = ['<SearchBox', '<AboutTrigger', 'app__slot', '<PresetChips', '<TimeSlider'].map((marker) =>
+      aside.indexOf(marker),
     )
-    expect(order.every((i) => i >= 0)).toBe(true)
-    expect([...order].sort((a, b) => a - b)).toEqual(order)
-    expect(app.indexOf('</aside>')).toBeLessThan(app.indexOf('<MapView'))
+    expect(primaryOrder.every((i) => i >= 0)).toBe(true)
+    expect([...primaryOrder].sort((a, b) => a - b)).toEqual(primaryOrder)
+    expect(aside).not.toContain('<ProofPanel')
+    expect(aside).not.toContain('<SourcesPanel')
+    expect(app.indexOf('<AboutDrawer')).toBeGreaterThan(app.indexOf('</aside>'))
+    expect(app.indexOf('<AboutDrawer')).toBeLessThan(app.indexOf('<MapView'))
   })
 
   it('each control is a native focusable element, in the expected order within its component', () => {
