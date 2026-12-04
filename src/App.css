@@ -371,6 +371,139 @@
     animation: none;
   }
 }
+/* First-visit summoning */
+.summoning-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  color: var(--text-strong);
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.summoning-intro__mist {
+  position: absolute;
+  inset: -12%;
+  background:
+    radial-gradient(circle at 32% 38%, var(--panel-raised), transparent 32%),
+    radial-gradient(circle at 68% 58%, var(--divider), transparent 28%),
+    var(--bg);
+  animation: intro-mist 1.7s ease-out forwards;
+}
+
+.summoning-intro__lakes {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 1px;
+  height: 1px;
+}
+
+.summoning-intro__lake {
+  --lake-angle: calc(var(--lake-index) * 31deg);
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  opacity: 0;
+  background: var(--accent);
+  border: 1px solid var(--spectral-bright);
+  border-radius: 50%;
+  box-shadow: 0 0 18px var(--accent);
+  transform: rotate(var(--lake-angle)) translateY(-112px) scale(0.2);
+  animation: intro-lake 0.36s ease-out calc(0.12s + var(--lake-index) * 0.065s) forwards;
+}
+
+.summoning-intro__lake::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  animation: intro-ripple 0.7s ease-out calc(0.18s + var(--lake-index) * 0.065s) both;
+}
+
+.summoning-intro__content {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(520px, calc(100% - 48px));
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  opacity: 0;
+  transform: translate(-50%, -50%) translateY(18px);
+  animation: intro-content 0.45s ease-out 1.05s forwards;
+}
+
+.summoning-intro__count {
+  margin: 0;
+  color: var(--spectral-bright);
+  font-family: var(--font-map);
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  font-weight: 600;
+  line-height: 1;
+  text-shadow: 0 0 24px var(--accent);
+}
+
+.summoning-intro__hook {
+  max-width: min(460px, 100%);
+  margin: 18px 0 0;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.summoning-intro__skip {
+  margin-top: 20px;
+  padding: 8px 14px;
+  color: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  background: var(--panel);
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+@keyframes intro-mist {
+  0% {
+    opacity: 1;
+    transform: translateX(0) scale(1.04);
+  }
+  78% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0.18;
+    transform: translateX(4%) scale(1.1);
+  }
+}
+
+@keyframes intro-lake {
+  to {
+    opacity: 0.82;
+    transform: rotate(var(--lake-angle)) translateY(-112px) scale(1);
+  }
+}
+
+@keyframes intro-ripple {
+  from {
+    opacity: 0.8;
+    transform: scale(0.35);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@keyframes intro-content {
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) translateY(0);
+  }
+}
+
 /* About drawer */
 .about-layer {
   position: absolute;

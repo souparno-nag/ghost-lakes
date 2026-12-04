@@ -16,6 +16,8 @@ import { SearchBox } from './features/search/SearchBox.tsx'
 import { sourceCredits } from './features/sources/sources.ts'
 import { NeerStatePanel } from './features/states/NeerStatePanel.tsx'
 import { TimeSlider } from './features/time-slider/TimeSlider.tsx'
+import { SummoningIntro } from './features/intro/SummoningIntro.tsx'
+import { browserIntroStorage, introWasSeen, rememberIntro } from './features/intro/introState.ts'
 import { earliestAvailableOverlayYear, sliderSteps } from './features/time-slider/steps.ts'
 import { evaluatePlace } from './lib/evaluate.ts'
 import type { LngLat } from './lib/geo.ts'
@@ -39,6 +41,11 @@ function App() {
   const [sliderPosition, setSliderPosition] = useState(0)
   const [bottomSheetHeight, setBottomSheetHeight] = useState(0)
   const [aboutOpen, setAboutOpen] = useState(false)
+  const [introDismissed, setIntroDismissed] = useState(() => introWasSeen(browserIntroStorage()))
+  const dismissIntro = useCallback(() => {
+    rememberIntro(browserIntroStorage())
+    setIntroDismissed(true)
+  }, [])
   const aboutButtonRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -112,6 +119,13 @@ function App() {
     hasSelection: selected !== null,
     evaluation,
   })
+  const introOpen = Boolean(
+    city &&
+      !reducedMotion &&
+      !introDismissed &&
+      panel.kind === 'state' &&
+      panel.state === 'welcome',
+  )
 
   const card =
     panel.kind === 'card' && evaluation && city
@@ -220,6 +234,14 @@ function App() {
         onMapClick={onMapClick}
         className="app__map"
       />
+      {introOpen && city && (
+        <SummoningIntro
+          cityName={city.config.name}
+          lakeCount={city.lakes.length}
+          onComplete={dismissIntro}
+          reducedMotion={reducedMotion}
+        />
+      )}
     </div>
   )
 }
