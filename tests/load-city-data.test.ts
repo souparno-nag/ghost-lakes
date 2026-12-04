@@ -153,6 +153,26 @@ describe('loadCityData', () => {
     })
   })
 
+  it('reports parsed overlays before slower sibling files finish', async () => {
+    let releaseSiblings!: () => void
+    const siblings = new Promise<void>((resolve) => {
+      releaseSiblings = resolve
+    })
+    const loaded: string[] = []
+    const { fn } = fakeFetch(async (file, signal) => {
+      if (file !== 'overlays.json') await siblings
+      return serveAll(file, signal)
+    })
+    const pending = loadCityData(config, {
+      baseUrl: '/base/',
+      fetchFn: fn,
+      onFileLoaded: (file) => loaded.push(file),
+    })
+    await vi.waitFor(() => expect(loaded).toContain('overlays.json'))
+    expect(loaded).toEqual(['overlays.json'])
+    releaseSiblings()
+    expect((await pending).kind).toBe('ready')
+  })
   it('passes a shape-validation failure through from parseCityData', async () => {
     const { fn } = fakeFetch((file, signal) =>
       file === 'stats.json' ? Promise.resolve(new Response('{"lakesTraced":"eleven"}')) : serveAll(file, signal),

@@ -29,6 +29,8 @@ export interface LoadCityDataOptions {
   fetchFn?: typeof fetch
   signal?: AbortSignal
   timeoutMs?: number
+  /** Called immediately after one file parses, before sibling requests need to finish. */
+  onFileLoaded?: (file: CityDataFile, json: unknown) => void
 }
 
 /** URL of one city data file: `{baseUrl}{dataPath}/{file}`, tolerant of stray slashes. */
@@ -48,7 +50,7 @@ class FileLoadError extends Error {
 
 export async function loadCityData(
   config: CityConfig,
-  { baseUrl, fetchFn = fetch, signal, timeoutMs = DATA_TIMEOUT_MS }: LoadCityDataOptions,
+  { baseUrl, fetchFn = fetch, signal, timeoutMs = DATA_TIMEOUT_MS, onFileLoaded }: LoadCityDataOptions,
 ): Promise<LoadCityDataResult> {
   if (signal?.aborted) return { kind: 'aborted' }
 
@@ -71,12 +73,15 @@ export async function loadCityData(
       throw new FileLoadError(file, `${file} could not be fetched`)
     }
     if (!response.ok) throw new FileLoadError(file, `${file} returned HTTP ${response.status}`)
+    let json: unknown
     try {
-      return (await response.json()) as unknown
+      json = (await response.json()) as unknown
     } catch {
       if (controller.signal.aborted) throw new FileLoadError(file, `${file} could not be fetched`)
       throw new FileLoadError(file, `${file} is not valid JSON`)
     }
+    onFileLoaded?.(file, json)
+    return json
   }
 
   try {

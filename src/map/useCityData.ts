@@ -6,7 +6,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { CityConfig } from '../cities/types.ts'
 import type { CityData, CityDataFile } from '../lib/data.ts'
-import { loadCityData } from './loadCityData.ts'
+import { CITY_DATA_FILES, loadCityData } from './loadCityData.ts'
+import { preloadOldMapImages } from './preloadOldMaps.ts'
 
 export type CityDataState =
   | { kind: 'loading' }
@@ -27,7 +28,15 @@ export function useCityData(config: CityConfig): CityDataLoad {
 
   useEffect(() => {
     const controller = new AbortController()
-    loadCityData(config, { baseUrl: import.meta.env.BASE_URL, signal: controller.signal })
+    loadCityData(config, {
+      baseUrl: import.meta.env.BASE_URL,
+      signal: controller.signal,
+      onFileLoaded: (file, json) => {
+        if (file === CITY_DATA_FILES.overlays) {
+          preloadOldMapImages(json, config, import.meta.env.BASE_URL, () => new Image())
+        }
+      },
+    })
       .then((result) => {
         if (result.kind === 'aborted') return
         setSettled({
