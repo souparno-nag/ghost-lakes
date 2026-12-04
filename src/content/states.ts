@@ -43,6 +43,13 @@ export const PRESETS_LABEL = 'Places to try'
 /** Text alternative for Neer's water-drop mark beside the State_Copy. */
 export const NEER_LABEL = 'Neer, the lake ghost'
 
+/** Stable interface labels live with system-state copy rather than in component JSX. */
+export const APP_TITLE_GHOST = 'Ghost'
+export const APP_TITLE_LAKES = 'Lakes'
+export const APP_TAGLINE = 'Find the lakes your city forgot.'
+export const SEARCH_SUBMIT_LABEL = 'Search'
+export const searchLabel = (cityName: string): string => `Search an address in ${cityName}`
+
 /** The not-traced-yet Next_Action: the Trace_Guide on GitHub (Requirements 10.3, 15.3). */
 export const TRACE_GUIDE_ACTION: NextAction = {
   kind: 'link',

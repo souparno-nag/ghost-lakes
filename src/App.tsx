@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ACTIVE_CITY } from './cities/active.ts'
 import { systemState } from './content/states.ts'
 import { ResultCard } from './features/result-card/ResultCard.tsx'
+import { AppHeader } from './features/header/AppHeader.tsx'
 import { formatResultCard } from './features/result-card/format.ts'
 import { ProofPanel } from './features/proof/ProofPanel.tsx'
 import { proofModel } from './features/proof/proof.ts'
@@ -140,10 +141,7 @@ function App() {
   return (
     <div className="app">
       <aside ref={panelRef} className="app__panel" aria-label={`Ghost Lakes, ${config.name}`}>
-        <header className="app__header">
-          <h1>Ghost Lakes</h1>
-          <p>Find the lakes your city forgot.</p>
-        </header>
+        <AppHeader />
         <SearchBox
           text={search.text}
           onTextChange={search.setText}

@@ -3,6 +3,7 @@
 // `onSubmit` (the search controller) refuses it during the 1 s disable. The button is also
 // disabled then, which blocks implicit Enter submission in the browser as well.
 import { useId, type FormEvent } from 'react'
+import { SEARCH_SUBMIT_LABEL, searchLabel } from '../../content/states.ts'
 
 export interface SearchBoxProps {
   text: string
@@ -32,26 +33,39 @@ export function SearchBox({
   return (
     <form className="search-box" role="search" onSubmit={handleSubmit}>
       <label htmlFor={inputId} className="search-box__label">
-        Search an address in {cityName}
+        {searchLabel(cityName)}
       </label>
       <div className="search-box__row">
-        <input
-          id={inputId}
-          type="search"
-          name="q"
-          className="search-box__input"
-          value={text}
-          onChange={(event) => onTextChange(event.target.value)}
-          autoComplete="off"
-          enterKeyHint="search"
-        />
+        <span className="search-box__field">
+          <svg
+            className="search-box__icon"
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            aria-hidden="true"
+          >
+            <circle cx="10.5" cy="10.5" r="6.5" />
+            <path d="m15.4 15.4 4.1 4.1" />
+          </svg>
+          <input
+            id={inputId}
+            type="search"
+            name="q"
+            className="search-box__input"
+            value={text}
+            onChange={(event) => onTextChange(event.target.value)}
+            autoComplete="off"
+            enterKeyHint="search"
+          />
+        </span>
         <button
           type="submit"
           className="search-box__submit"
           disabled={!canSubmit}
           aria-busy={pending}
+          data-pending={pending || undefined}
         >
-          Search
+          {SEARCH_SUBMIT_LABEL}
         </button>
       </div>
     </form>
