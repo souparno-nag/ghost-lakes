@@ -19,7 +19,7 @@ const renderDrawer = (open: boolean, reducedMotion = true) =>
       onClose: () => {},
       proof,
       credits: [],
-      returnFocusRef: createRef(),
+      returnFocusRef: createRef<HTMLElement>(),
       reducedMotion,
     }),
   )

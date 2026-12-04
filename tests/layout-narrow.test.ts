@@ -1,7 +1,7 @@
 // Narrow-viewport layout test (ghost-map task 15.3, Requirement 12.5). The repo has no browser
 // or jsdom runner, so the layout is checked in two honest halves instead of a pixel measurement:
-//   1. Structure: the search box, the card slot and the Time_Slider must all sit inside the one
-//      panel (`.app__panel`), in that order. `App` is server-rendered for the first two; the
+//   1. Structure: the search box and card slot sit inside the one panel, while the Time_Slider
+//      follows it as an independent map control. `App` is server-rendered for the first two; the
 //      slider needs loaded overlays, so its position is read from App's JSX and it is rendered
 //      on its own with the real Bengaluru steps.
 //   2. Geometry: the real `src/App.css` and `src/index.css` are parsed, the rules that apply at a
@@ -171,14 +171,14 @@ describe('narrow-viewport layout at 360 px (Requirement 12.5)', () => {
   // The Time_Slider renders only once overlays have loaded, which a server render never reaches.
   // So its place in the panel is read from App's JSX, and the slider itself is rendered with the
   // real Bengaluru steps.
-  it('places the Time_Slider inside the panel, after the card slot', () => {
+  it('places the Time_Slider outside the panel, after it and before the drawer', () => {
     const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
     const aside = /<aside[^>]*className="app__panel"[\s\S]*?<\/aside>/.exec(app)?.[0] ?? ''
-    const slot = aside.indexOf('className="app__slot"')
-    const slider = aside.indexOf('<TimeSlider')
     expect(aside.indexOf('<SearchBox')).toBeGreaterThanOrEqual(0)
-    expect(slot).toBeGreaterThan(aside.indexOf('<SearchBox'))
-    expect(slider).toBeGreaterThan(slot)
+    expect(aside.indexOf('className="app__slot"')).toBeGreaterThan(aside.indexOf('<SearchBox'))
+    expect(aside).not.toContain('<TimeSlider')
+    expect(app.indexOf('<TimeSlider')).toBeGreaterThan(app.indexOf('</aside>'))
+    expect(app.indexOf('<TimeSlider')).toBeLessThan(app.indexOf('<AboutDrawer'))
 
     const config = JSON.parse(
       readFileSync(new URL('../src/cities/bangalore.json', import.meta.url), 'utf8'),

@@ -97,6 +97,7 @@ function App() {
   const emphasisLakeId = emphasisLakeIdFor(evaluation)
   const surgeLakeId =
     evaluation?.verdict.kind === 'on' ? (evaluation.nearest?.lake.id ?? null) : null
+  const shimmerAtHistoricalEnd = steps.length >= 2 && sliderPosition >= steps.length - 1
   const proof = useMemo(
     () => (city ? proofModel(city.stats, city.overlays, city.config.oldMaps) : null),
     [city],
@@ -179,12 +180,13 @@ function App() {
             <PresetChips presets={config.presets} onSelect={onPreset} label="Try another place" />
           </section>
         )}
-        <TimeSlider
-          steps={steps}
-          position={sliderPosition}
-          onPositionChange={setSliderPosition}
-        />
       </aside>
+      <TimeSlider
+        steps={steps}
+        position={sliderPosition}
+        onPositionChange={setSliderPosition}
+        reducedMotion={reducedMotion}
+      />
       <AboutDrawer
         open={aboutOpen}
         onClose={() => setAboutOpen(false)}
@@ -201,6 +203,7 @@ function App() {
         halos={halos}
         emphasisLakeId={emphasisLakeId}
         surgeLakeId={surgeLakeId}
+        shimmerAtHistoricalEnd={shimmerAtHistoricalEnd}
         onMapClick={onMapClick}
         className="app__map"
       />

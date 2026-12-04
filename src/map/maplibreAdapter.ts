@@ -5,7 +5,7 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { THEME } from '../styles/theme.ts'
 import type { LngLat } from '../lib/geo.ts'
 import type { FillLayerSpecification, FillOpacity } from './layers.ts'
-import { compactAttributionForWidth } from './mapController.ts'
+import { compactAttributionForWidth, OLD_MAP_OPACITY } from './mapController.ts'
 import type {
   CoverageBounds,
   HaloSource,
@@ -18,6 +18,8 @@ import type {
 
 const OLD_MAP_SOURCE_ID = 'ghost-old-map'
 const OLD_MAP_LAYER_ID = 'ghost-old-map-raster'
+const OLD_MAP_TINT_SOURCE_ID = 'ghost-old-map-tint-source'
+const OLD_MAP_TINT_LAYER_ID = 'ghost-old-map-tint'
 // MapLibre 6 resolves its worker beside the library module. Vite combines that module into the
 // app chunk, so point MapLibre at an emitted worker asset in both development and production.
 maplibregl.setWorkerUrl(maplibreWorkerUrl)
@@ -151,14 +153,23 @@ export function adaptMaplibreMap(map: maplibregl.Map): MapLike {
       if (!map.getLayer(OLD_MAP_LAYER_ID)) return
       map.setPaintProperty(OLD_MAP_LAYER_ID, 'raster-opacity-transition', transition)
       map.setPaintProperty(OLD_MAP_LAYER_ID, 'raster-opacity', 0)
+      if (map.getLayer(OLD_MAP_TINT_LAYER_ID)) {
+        map.setPaintProperty(OLD_MAP_TINT_LAYER_ID, 'fill-opacity-transition', transition)
+        map.setPaintProperty(OLD_MAP_TINT_LAYER_ID, 'fill-opacity', 0)
+      }
       hideTimer = setTimeout(() => {
         if (map.getLayer(OLD_MAP_LAYER_ID)) map.setLayoutProperty(OLD_MAP_LAYER_ID, 'visibility', 'none')
+        if (map.getLayer(OLD_MAP_TINT_LAYER_ID)) {
+          map.setLayoutProperty(OLD_MAP_TINT_LAYER_ID, 'visibility', 'none')
+        }
       }, fadeMs)
       return
     }
 
     if (shownOldMapId !== image.id) {
+      if (map.getLayer(OLD_MAP_TINT_LAYER_ID)) map.removeLayer(OLD_MAP_TINT_LAYER_ID)
       if (map.getLayer(OLD_MAP_LAYER_ID)) map.removeLayer(OLD_MAP_LAYER_ID)
+      if (map.getSource(OLD_MAP_TINT_SOURCE_ID)) map.removeSource(OLD_MAP_TINT_SOURCE_ID)
       if (map.getSource(OLD_MAP_SOURCE_ID)) map.removeSource(OLD_MAP_SOURCE_ID)
       map.addSource(OLD_MAP_SOURCE_ID, {
         type: 'image',
@@ -171,24 +182,62 @@ export function adaptMaplibreMap(map: maplibregl.Map): MapLike {
           [number, number],
         ],
       })
+      map.addSource(OLD_MAP_TINT_SOURCE_ID, {
+        type: 'geojson',
+        data: {
+          type: 'Feature',
+          properties: {},
+          geometry: {
+            type: 'Polygon',
+            coordinates: [[...image.coordinates.map(toTuple), toTuple(image.coordinates[0])]],
+          },
+        },
+      })
       const beneath = image.beneathLayerIds.find((id) => map.getLayer(id) !== undefined)
       map.addLayer(
         {
           id: OLD_MAP_LAYER_ID,
           type: 'raster',
           source: OLD_MAP_SOURCE_ID,
-          paint: { 'raster-opacity': 0, 'raster-fade-duration': 0 },
+          paint: {
+            'raster-opacity': 0,
+            'raster-fade-duration': 0,
+            'raster-saturation': -0.35,
+            'raster-contrast': 0.18,
+          },
+        },
+        beneath,
+      )
+      map.addLayer(
+        {
+          id: OLD_MAP_TINT_LAYER_ID,
+          type: 'fill',
+          source: OLD_MAP_TINT_SOURCE_ID,
+          paint: {
+            'fill-color': THEME.sepia,
+            'fill-opacity': 0,
+            'fill-antialias': false,
+          },
         },
         beneath,
       )
       shownOldMapId = image.id
     }
     map.setLayoutProperty(OLD_MAP_LAYER_ID, 'visibility', 'visible')
+    map.setLayoutProperty(OLD_MAP_TINT_LAYER_ID, 'visibility', 'visible')
     map.setPaintProperty(OLD_MAP_LAYER_ID, 'raster-opacity-transition', transition)
-    // Set the target opacity on the next frame, so a just-added layer fades in from 0.
+    map.setPaintProperty(OLD_MAP_TINT_LAYER_ID, 'fill-opacity-transition', transition)
+    // Set target opacity on the next frame, so just-added layers fade in from 0.
     fadeFrame = requestAnimationFrame(() => {
       fadeFrame = undefined
       if (map.getLayer(OLD_MAP_LAYER_ID)) map.setPaintProperty(OLD_MAP_LAYER_ID, 'raster-opacity', image.opacity)
+      if (map.getLayer(OLD_MAP_TINT_LAYER_ID)) {
+        map.setPaintProperty(
+          OLD_MAP_TINT_LAYER_ID,
+          'fill-opacity',
+          0.1 * (image.opacity / OLD_MAP_OPACITY),
+        )
+      }
     })
   }
 }

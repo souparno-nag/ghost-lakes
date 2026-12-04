@@ -42,6 +42,8 @@ export interface MapViewProps {
   emphasisLakeId?: string | null
   /** Matching lake for an on-bed verdict; each new selection restarts its short reveal surge. */
   surgeLakeId?: string | null
+  /** True only at the historical scrubber endpoint; crossing it pulses all halos once. */
+  shimmerAtHistoricalEnd?: boolean
   /** Receives the clicked [lng, lat]; the parent sets it as the Selected_Place with origin 'map'. */
   onMapClick: (lngLat: LngLat) => void
   /** Injected in tests; defaults to a real MapLibre map. */
@@ -66,6 +68,7 @@ export function MapView({
   halos = null,
   emphasisLakeId = null,
   surgeLakeId = null,
+  shimmerAtHistoricalEnd = false,
   onMapClick,
   createMap = createMaplibreMap,
   className,
@@ -114,6 +117,10 @@ export function MapView({
   useEffect(() => {
     controllerRef.current?.surgeLake(surgeLakeId)
   }, [surgeLakeId, selected, config, createMap])
+
+  useEffect(() => {
+    controllerRef.current?.shimmerHalos(shimmerAtHistoricalEnd)
+  }, [shimmerAtHistoricalEnd, config, createMap])
 
   return (
     <div className={className ?? 'map-view'}>

@@ -18,6 +18,7 @@ import {
   haloLayerId,
   haloLayerSpecs,
   haloOpacity,
+  haloShimmerOpacity,
   haloSurgeOpacity,
   type FillLayerSpecification,
   type FillOpacity,
@@ -146,6 +147,8 @@ export const HALO_SURGE_HOLD_MS = 600
 /** Fast rise and gentle settle around the surge hold. */
 export const HALO_SURGE_RISE_MS = 140
 export const HALO_SURGE_SETTLE_MS = 260
+/** One quick all-lake pulse when the scrubber reaches its historical endpoint. */
+export const HALO_SHIMMER_HOLD_MS = 360
 
 /** Pure: the three band sources, bottom to top, keyed by `HALO_SOURCE_IDS`. */
 export function haloSources(bands: HaloBands): HaloSource[] {
@@ -265,6 +268,8 @@ export interface MapController {
   emphasiseLake(lakeId: string | null): void
   /** Briefly brightens the selected on-bed lake, then restores the current steady emphasis. */
   surgeLake(lakeId: string | null): void
+  /** Pulses all lake halos once when active, or restores them when cancelled. */
+  shimmerHalos(active: boolean): void
   destroy(): void
 }
 
@@ -277,6 +282,7 @@ export function createMapController(
   const map = createMap(mapCreateOptions(container, config))
   let emphasis: string | null = null
   let surgeTimer: ReturnType<typeof setTimeout> | undefined
+  let shimmerTimer: ReturnType<typeof setTimeout> | undefined
 
   const unsubscribeClick = map.onClick((click) => {
     const lngLat = clickSelection(click, map.isMoving())
@@ -331,8 +337,29 @@ export function createMapController(
         }
       }, HALO_SURGE_HOLD_MS)
     },
+    shimmerHalos(active) {
+      clearTimeout(shimmerTimer)
+      shimmerTimer = undefined
+      const reduced = options.prefersReducedMotion()
+      if (!active || reduced) {
+        for (const band of HALO_BAND_ORDER) {
+          map.setHaloOpacity(haloLayerId(band), haloOpacity(band, emphasis), reduced ? 0 : HALO_SURGE_SETTLE_MS)
+        }
+        return
+      }
+      for (const band of HALO_BAND_ORDER) {
+        map.setHaloOpacity(haloLayerId(band), haloShimmerOpacity(band), HALO_SURGE_RISE_MS)
+      }
+      shimmerTimer = setTimeout(() => {
+        shimmerTimer = undefined
+        for (const band of HALO_BAND_ORDER) {
+          map.setHaloOpacity(haloLayerId(band), haloOpacity(band, emphasis), HALO_SURGE_SETTLE_MS)
+        }
+      }, HALO_SHIMMER_HOLD_MS)
+    },
     destroy() {
       clearTimeout(surgeTimer)
+      clearTimeout(shimmerTimer)
       unsubscribeClick()
       map.remove()
     },

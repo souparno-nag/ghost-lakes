@@ -1,39 +1,71 @@
-// Continuous Time_Slider (ghost-map Requirements 7.1, 7.4, 7.6, 12.1). A native range input
-// keeps arrow-key, Home/End and screen-reader support. Its numeric position drives old-map opacity;
-// the visible and accessible label names whichever discrete step is nearest.
+// Continuous cartographic time scrubber. The native range keeps keyboard and screen-reader support.
 import { useId } from 'react'
+import { motion } from 'motion/react'
+import { TIME_SLIDER_LABEL } from '../../content/states.ts'
 import { SLIDER_INCREMENT, nearestStepIndex, type SliderStep } from './steps.ts'
+import { historicalYear, yearAtPosition } from './display.ts'
 
 export interface TimeSliderProps {
   steps: readonly SliderStep[]
   position: number
   onPositionChange: (position: number) => void
+  /** Test seam; App supplies the current operating-system preference. */
+  reducedMotion?: boolean
+  /** Defaults to the current calendar year and can be fixed in examples. */
+  todayYear?: number
 }
 
-export function TimeSlider({ steps, position, onPositionChange }: TimeSliderProps) {
+export function TimeSlider({
+  steps,
+  position,
+  onPositionChange,
+  reducedMotion = false,
+  todayYear = new Date().getFullYear(),
+}: TimeSliderProps) {
   const inputId = useId()
-  // Nothing to slide between without at least one old map.
   if (steps.length < 2) return null
+  const maximum = steps.length - 1
+  const oldYear = historicalYear(steps)
+  if (oldYear === null) return null
+  const year = yearAtPosition(position, maximum, todayYear, oldYear)
   const current = steps[nearestStepIndex(position, steps.length)]!
+
   return (
-    <div className="time-slider">
-      <label className="time-slider__label" htmlFor={inputId}>
-        Slide back in time
-      </label>
+    <div className="time-slider" data-reduced-motion={reducedMotion || undefined}>
+      <div className="time-slider__heading">
+        <label className="time-slider__label" htmlFor={inputId}>
+          {TIME_SLIDER_LABEL}
+        </label>
+        <div className="time-slider__value" aria-hidden="true">
+          <motion.span
+            key={year}
+            className="time-slider__year"
+            initial={reducedMotion ? false : { y: 12, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={reducedMotion ? { duration: 0 } : { duration: 0.18, ease: 'easeOut' }}
+          >
+            {year}
+          </motion.span>
+        </div>
+        <output className="time-slider__announcement" htmlFor={inputId} aria-live="polite">
+          {current.label}
+        </output>
+      </div>
       <input
         id={inputId}
         className="time-slider__input"
         type="range"
         min={0}
-        max={steps.length - 1}
+        max={maximum}
         step={SLIDER_INCREMENT}
         value={position}
         aria-valuetext={current.label}
         onChange={(event) => onPositionChange(Number(event.currentTarget.value))}
       />
-      <output className="time-slider__value" htmlFor={inputId} aria-live="polite">
-        {current.label}
-      </output>
+      <div className="time-slider__ticks" aria-hidden="true">
+        <span>{steps[0]!.label}</span>
+        <span>{oldYear}</span>
+      </div>
     </div>
   )
 }

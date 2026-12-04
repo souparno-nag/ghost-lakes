@@ -132,6 +132,11 @@ export function haloSurgeOpacity(band: HaloBandId, lakeId: string): FillOpacity 
   return ['case', ['==', ['get', 'lakeId'], lakeId], surge, rest]
 }
 
+/** One all-lake pulse at the historical endpoint. */
+export function haloShimmerOpacity(band: HaloBandId): FillOpacity {
+  return HALO_OPACITY[band].emphasis
+}
+
 /**
  * The three fill layers, bottom to top. No line layer: lake edges are never hard lines. Fill
  * antialiasing is off so no crisp 1 px edge appears where a band ends.

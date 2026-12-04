@@ -90,13 +90,16 @@ describe('focus order (12.1)', () => {
   it('keeps primary controls in the panel and moves proof and sources into the drawer before the map', () => {
     const app = read('../src/App.tsx')
     const aside = app.slice(app.indexOf('<aside'), app.indexOf('</aside>'))
-    const primaryOrder = ['<SearchBox', '<AboutTrigger', 'app__slot', '<PresetChips', '<TimeSlider'].map((marker) =>
+    const primaryOrder = ['<SearchBox', '<AboutTrigger', 'app__slot', '<PresetChips'].map((marker) =>
       aside.indexOf(marker),
     )
     expect(primaryOrder.every((i) => i >= 0)).toBe(true)
     expect([...primaryOrder].sort((a, b) => a - b)).toEqual(primaryOrder)
     expect(aside).not.toContain('<ProofPanel')
     expect(aside).not.toContain('<SourcesPanel')
+    expect(aside).not.toContain('<TimeSlider')
+    expect(app.indexOf('<TimeSlider')).toBeGreaterThan(app.indexOf('</aside>'))
+    expect(app.indexOf('<TimeSlider')).toBeLessThan(app.indexOf('<AboutDrawer'))
     expect(app.indexOf('<AboutDrawer')).toBeGreaterThan(app.indexOf('</aside>'))
     expect(app.indexOf('<AboutDrawer')).toBeLessThan(app.indexOf('<MapView'))
   })
@@ -208,6 +211,7 @@ function controllerWith(reducedMotion: boolean) {
   controller.showOldMap(overlays[0]!)
   controller.emphasiseLake(city.lakes[0]!.id)
   controller.surgeLake(city.lakes[0]!.id)
+  controller.shimmerHalos(true)
   controller.destroy()
   return log
 }

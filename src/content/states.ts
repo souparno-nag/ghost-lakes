@@ -54,6 +54,7 @@ export const ABOUT_CLOSE_LABEL = 'Close How we know'
 export const TRACE_YOUR_CITY_LABEL = 'Trace your city'
 export const SPECS_LABEL = 'Read the project specs'
 export const KIRO_LOG_LABEL = 'See how Kiro helped'
+export const TIME_SLIDER_LABEL = 'Slide back in time'
 export const ABOUT_SPECS_URL = `${REPO_FILE_URL}/.kiro/specs/ghost-map/requirements.md`
 export const ABOUT_KIRO_LOG_URL = `${REPO_FILE_URL}/docs/kiro-log.md`
 
