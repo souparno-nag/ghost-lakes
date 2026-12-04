@@ -3,11 +3,16 @@
 // The Bengaluru case reads tests/fixtures/city/overlays.json and the bundled City_Config;
 // the other cases build small inline overlays and oldMaps.
 import { readFileSync } from 'node:fs'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { CityConfig, OldMapOverlay, OverlayResult } from '../src/cities/types.ts'
+import { TimeSlider } from '../src/features/time-slider/TimeSlider.tsx'
 import {
+  SLIDER_INCREMENT,
   TODAY_STEP_ID,
   earliestAvailableOverlayYear,
+  nearestStepIndex,
   sliderSteps,
 } from '../src/features/time-slider/steps.ts'
 
@@ -93,6 +98,35 @@ describe('sliderSteps', () => {
   it('gives only the today step when every overlay is unavailable', () => {
     const steps = sliderSteps([overlay('a', false), overlay('b', false)], oldMaps)
     expect(steps).toEqual([{ id: TODAY_STEP_ID, label: 'Today', overlay: null }])
+  })
+})
+
+describe('continuous TimeSlider', () => {
+  const steps = sliderSteps(blrOverlays, blrOldMaps)
+
+  it('uses fine native range increments while keeping keyboard range semantics', () => {
+    const html = renderToStaticMarkup(
+      createElement(TimeSlider, { steps, position: 0.37, onPositionChange: () => {} }),
+    )
+    expect(SLIDER_INCREMENT).toBe(0.01)
+    expect(html).toContain('type="range"')
+    expect(html).toContain('step="0.01"')
+    expect(html).toContain('value="0.37"')
+  })
+
+  it('shows and announces the nearest discrete step', () => {
+    expect(nearestStepIndex(0.49, 2)).toBe(0)
+    expect(nearestStepIndex(0.5, 2)).toBe(1)
+    const today = renderToStaticMarkup(
+      createElement(TimeSlider, { steps, position: 0.49, onPositionChange: () => {} }),
+    )
+    const old = renderToStaticMarkup(
+      createElement(TimeSlider, { steps, position: 0.51, onPositionChange: () => {} }),
+    )
+    expect(today).toContain('aria-valuetext="Today"')
+    expect(today).toContain('>Today</output>')
+    expect(old).toContain('aria-valuetext="1914 · ')
+    expect(old).toContain('>1914 · ')
   })
 })
 

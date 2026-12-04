@@ -15,13 +15,13 @@ import { SourcesPanel } from './features/sources/SourcesPanel.tsx'
 import { sourceCredits } from './features/sources/sources.ts'
 import { NeerStatePanel } from './features/states/NeerStatePanel.tsx'
 import { TimeSlider } from './features/time-slider/TimeSlider.tsx'
-import { TODAY_STEP_ID, earliestAvailableOverlayYear, sliderSteps } from './features/time-slider/steps.ts'
+import { earliestAvailableOverlayYear, sliderSteps } from './features/time-slider/steps.ts'
 import { evaluatePlace } from './lib/evaluate.ts'
 import type { LngLat } from './lib/geo.ts'
 import { selectPanel } from './lib/panel.ts'
 import { MapView, type ShownOldMap } from './map/MapView.tsx'
 import { emphasisLakeIdFor, haloBands } from './map/layers.ts'
-import type { PlaceOrigin, SelectedPlace } from './map/mapController.ts'
+import { OLD_MAP_OPACITY, type PlaceOrigin, type SelectedPlace } from './map/mapController.ts'
 import { useCityData } from './map/useCityData.ts'
 import { useNominatimSearch } from './map/useNominatimSearch.ts'
 import { useOnlineStatus } from './map/useOnlineStatus.ts'
@@ -33,7 +33,7 @@ function App() {
   const cityData = useCityData(config)
   const online = useOnlineStatus()
   const [selected, setSelected] = useState<SelectedPlace | null>(null)
-  const [stepId, setStepId] = useState<string>(TODAY_STEP_ID)
+  const [sliderPosition, setSliderPosition] = useState(0)
 
   const onSearchResult = useCallback((lngLat: LngLat) => setSelected({ lngLat, origin: 'search' }), [])
   const search = useNominatimSearch({ bbox: config.bbox, online, onResult: onSearchResult })
@@ -52,11 +52,19 @@ function App() {
   const city = cityData.kind === 'ready' ? cityData.city : null
   const steps = useMemo(() => (city ? sliderSteps(city.overlays, city.config.oldMaps) : []), [city])
   const oldMap = useMemo((): ShownOldMap | null => {
-    const step = steps.find((candidate) => candidate.id === stepId)
-    const source = city?.config.oldMaps.find((m) => m.id === step?.overlay?.id)
-    if (!step?.overlay || !source) return null
-    return { overlay: step.overlay, label: step.label, source: source.source, license: source.license }
-  }, [steps, stepId, city])
+    // The MVP has one old-map endpoint. Any position above Today shows that raster at a directly
+    // proportional opacity while the slider label independently follows the nearest endpoint.
+    const step = steps[1]
+    const source = city?.config.oldMaps.find((map) => map.id === step?.overlay?.id)
+    if (sliderPosition <= 0 || !step?.overlay || !source) return null
+    return {
+      overlay: step.overlay,
+      label: step.label,
+      source: source.source,
+      license: source.license,
+      opacity: OLD_MAP_OPACITY * Math.min(1, sliderPosition),
+    }
+  }, [steps, sliderPosition, city])
 
   const evaluation = useMemo(
     () => (city && selected ? evaluatePlace(selected.lngLat, city) : null),
@@ -141,7 +149,11 @@ function App() {
             <PresetChips presets={config.presets} onSelect={onPreset} label="Try another place" />
           </section>
         )}
-        <TimeSlider steps={steps} selectedId={stepId} onSelect={setStepId} />
+        <TimeSlider
+          steps={steps}
+          position={sliderPosition}
+          onPositionChange={setSliderPosition}
+        />
         {proof && <ProofPanel model={proof} />}
         {credits && <SourcesPanel credits={credits} />}
       </aside>

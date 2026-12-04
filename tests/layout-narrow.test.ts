@@ -14,7 +14,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { CityConfig, OverlayResult } from '../src/cities/types.ts'
 import { TimeSlider } from '../src/features/time-slider/TimeSlider.tsx'
-import { TODAY_STEP_ID, sliderSteps } from '../src/features/time-slider/steps.ts'
+import { sliderSteps } from '../src/features/time-slider/steps.ts'
 
 const PHONE_PX = 360
 const LAPTOP_PX = 1280
@@ -188,7 +188,7 @@ describe('narrow-viewport layout at 360 px (Requirement 12.5)', () => {
     ) as OverlayResult[]
     const steps = sliderSteps(overlays, config.oldMaps)
     const html = renderToStaticMarkup(
-      createElement(TimeSlider, { steps, selectedId: TODAY_STEP_ID, onSelect: () => {} }),
+      createElement(TimeSlider, { steps, position: 0, onPositionChange: () => {} }),
     )
     expect(html).toContain('class="time-slider"')
     expect(html).toContain('class="time-slider__input"')

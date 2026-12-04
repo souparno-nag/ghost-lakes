@@ -22,7 +22,7 @@ import { SearchBox } from '../src/features/search/SearchBox.tsx'
 import { SourcesPanel } from '../src/features/sources/SourcesPanel.tsx'
 import { sourceCredits } from '../src/features/sources/sources.ts'
 import { TimeSlider } from '../src/features/time-slider/TimeSlider.tsx'
-import { TODAY_STEP_ID, sliderSteps } from '../src/features/time-slider/steps.ts'
+import { sliderSteps } from '../src/features/time-slider/steps.ts'
 import { parseCityData } from '../src/lib/data.ts'
 import { evaluatePlace } from '../src/lib/evaluate.ts'
 import type { LngLat } from '../src/lib/geo.ts'
@@ -65,8 +65,8 @@ const PANEL_PARTS: Record<string, ReactElement> = {
   PresetChips: createElement(PresetChips, { presets: config.presets, onSelect: noop }),
   TimeSlider: createElement(TimeSlider, {
     steps: sliderSteps(overlays, config.oldMaps),
-    selectedId: TODAY_STEP_ID,
-    onSelect: noop,
+    position: 0,
+    onPositionChange: noop,
   }),
   ProofPanel: createElement(ProofPanel, { model: proofModel(stats, overlays, config.oldMaps) }),
   SourcesPanel: createElement(SourcesPanel, { credits: sourceCredits(stats) }),

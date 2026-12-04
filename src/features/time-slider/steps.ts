@@ -6,6 +6,15 @@ import type { OldMapOverlay, OverlayResult } from '../../cities/types.ts'
 
 export const TODAY_STEP_ID = 'today'
 
+/** Native range increment used between discrete map steps. */
+export const SLIDER_INCREMENT = 0.01
+
+/** Nearest valid step index for a continuous slider position. */
+export function nearestStepIndex(position: number, stepCount: number): number {
+  if (stepCount < 1) return 0
+  return Math.max(0, Math.min(stepCount - 1, Math.round(position)))
+}
+
 export interface SliderStep {
   /** `'today'` for the present-day view, otherwise the overlay `id`. */
   id: string

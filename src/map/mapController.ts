@@ -144,7 +144,11 @@ export function overlayImageUrl(baseUrl: string, image: string): string {
  * Pure: the image to show for a Time_Slider step's overlay, or `null` for the today step or an
  * overlay with no image or corners.
  */
-export function oldMapImageFor(overlay: OverlayResult | null, baseUrl: string): OldMapImage | null {
+export function oldMapImageFor(
+  overlay: OverlayResult | null,
+  baseUrl: string,
+  opacity = OLD_MAP_OPACITY,
+): OldMapImage | null {
   if (!overlay || !overlay.available || !overlay.image || !overlay.coordinates) return null
   const [tl, tr, br, bl] = overlay.coordinates
   return {
@@ -156,7 +160,7 @@ export function oldMapImageFor(overlay: OverlayResult | null, baseUrl: string): 
       [br[0], br[1]],
       [bl[0], bl[1]],
     ],
-    opacity: OLD_MAP_OPACITY,
+    opacity: Math.max(0, Math.min(OLD_MAP_OPACITY, opacity)),
     beneathLayerIds: HALO_LAYER_IDS,
   }
 }
@@ -223,8 +227,8 @@ export interface MapController {
   fitCoverage(coverage: readonly CityCoverage[]): void
   /** Places (or clears) the marker and moves the camera for search and preset selections. */
   showPlace(place: SelectedPlace | null): void
-  /** Fades the old-map image of a Time_Slider step in, or out for the today step (`null`). */
-  showOldMap(overlay: OverlayResult | null): void
+  /** Sets the old-map image; an explicit opacity follows the continuous slider with no transition. */
+  showOldMap(overlay: OverlayResult | null, opacity?: number): void
   /** Draws the lake halo bands (Requirement 6.1); geometry is computed once by `haloBands`. */
   showHalos(bands: HaloBands): void
   /**
@@ -262,9 +266,9 @@ export function createMapController(
       if (options.prefersReducedMotion()) map.jumpTo(target)
       else map.flyTo(target)
     },
-    showOldMap(overlay) {
-      const fadeMs = options.prefersReducedMotion() ? 0 : OLD_MAP_FADE_MS
-      map.setOldMapImage(oldMapImageFor(overlay, options.baseUrl ?? '/'), fadeMs)
+    showOldMap(overlay, opacity) {
+      const fadeMs = opacity !== undefined || options.prefersReducedMotion() ? 0 : OLD_MAP_FADE_MS
+      map.setOldMapImage(oldMapImageFor(overlay, options.baseUrl ?? '/', opacity), fadeMs)
     },
     showHalos(bands) {
       map.setHalos(haloSources(bands), haloLayerSpecs(emphasis))

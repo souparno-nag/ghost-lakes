@@ -23,6 +23,8 @@ export interface ShownOldMap {
   label: string
   source: string
   license: string
+  /** Continuous raster opacity controlled by the time slider, from 0 to 0.85. */
+  opacity: number
 }
 
 export interface MapViewProps {
@@ -66,6 +68,7 @@ export function MapView({
   const controllerRef = useRef<MapController | null>(null)
   const handleMapClick = useEffectEvent((lngLat: LngLat) => onMapClick(lngLat))
   const overlay = oldMap?.overlay ?? null
+  const oldMapOpacity = oldMap?.opacity ?? 0
 
   useEffect(() => {
     const container = containerRef.current
@@ -91,8 +94,8 @@ export function MapView({
   }, [selected, config, createMap])
 
   useEffect(() => {
-    controllerRef.current?.showOldMap(overlay)
-  }, [overlay, config, createMap])
+    controllerRef.current?.showOldMap(overlay, oldMapOpacity)
+  }, [overlay, oldMapOpacity, config, createMap])
 
   useEffect(() => {
     if (halos) controllerRef.current?.showHalos(halos)

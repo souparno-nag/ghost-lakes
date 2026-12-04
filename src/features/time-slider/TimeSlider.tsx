@@ -1,22 +1,20 @@
-// Thin Time_Slider (ghost-map Requirements 7.1, 7.4, 7.6, 12.1). A native range input over the
-// steps from `sliderSteps` (today first, then each old map oldest first), so arrow keys,
-// Home/End and screen readers work without extra code. The value text is the step label.
+// Continuous Time_Slider (ghost-map Requirements 7.1, 7.4, 7.6, 12.1). A native range input
+// keeps arrow-key, Home/End and screen-reader support. Its numeric position drives old-map opacity;
+// the visible and accessible label names whichever discrete step is nearest.
 import { useId } from 'react'
-import type { SliderStep } from './steps.ts'
+import { SLIDER_INCREMENT, nearestStepIndex, type SliderStep } from './steps.ts'
 
 export interface TimeSliderProps {
   steps: readonly SliderStep[]
-  selectedId: string
-  onSelect: (stepId: string) => void
+  position: number
+  onPositionChange: (position: number) => void
 }
 
-export function TimeSlider({ steps, selectedId, onSelect }: TimeSliderProps) {
+export function TimeSlider({ steps, position, onPositionChange }: TimeSliderProps) {
   const inputId = useId()
   // Nothing to slide between without at least one old map.
   if (steps.length < 2) return null
-  const index = Math.max(0, steps.findIndex((step) => step.id === selectedId))
-  const current = steps[index]!
-
+  const current = steps[nearestStepIndex(position, steps.length)]!
   return (
     <div className="time-slider">
       <label className="time-slider__label" htmlFor={inputId}>
@@ -28,13 +26,10 @@ export function TimeSlider({ steps, selectedId, onSelect }: TimeSliderProps) {
         type="range"
         min={0}
         max={steps.length - 1}
-        step={1}
-        value={index}
+        step={SLIDER_INCREMENT}
+        value={position}
         aria-valuetext={current.label}
-        onChange={(event) => {
-          const step = steps[Number(event.currentTarget.value)]
-          if (step) onSelect(step.id)
-        }}
+        onChange={(event) => onPositionChange(Number(event.currentTarget.value))}
       />
       <output className="time-slider__value" htmlFor={inputId} aria-live="polite">
         {current.label}

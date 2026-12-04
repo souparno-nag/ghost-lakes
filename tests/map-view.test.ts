@@ -329,6 +329,16 @@ describe('old-map image overlay (7.3, 7.5, 7.6)', () => {
     expect(map.oldMapCalls[1]).toEqual({ image: null, fadeMs: OLD_MAP_FADE_MS })
   })
 
+  it('maps continuous thumb opacity directly to the raster with no lag', () => {
+    const { map, controller } = setup()
+    controller.showOldMap(blr1914, OLD_MAP_OPACITY / 2)
+    expect(map.oldMapCalls[0]!.image!.opacity).toBe(0.425)
+    expect(map.oldMapCalls[0]!.fadeMs).toBe(0)
+
+    controller.showOldMap(null, 0)
+    expect(map.oldMapCalls[1]).toEqual({ image: null, fadeMs: 0 })
+  })
+
   it('switches without a fade when reduced motion is preferred (12.3)', () => {
     const { map, controller } = setup(true)
     controller.showOldMap(blr1914)
