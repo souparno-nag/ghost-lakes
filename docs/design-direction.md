@@ -4,7 +4,7 @@
 
 This redesign changes presentation and presentation state only. It does not change `src/lib/`, `scripts/`, city configuration, generated data, verdict rules, distance calculations, search behaviour, or map-data loading. Existing user-facing claims remain sourced from `src/content/states.ts`, `src/lib/verdict.ts`, and the existing formatter/model files rather than being written directly in JSX.
 
-The visual target is a friendly haunting on an old cartographer's desk: an ink-dark map, spectral lake marks, warm paper details, and one obvious action. The map stays dominant. Supporting evidence remains available without competing with search.
+The visual target is playful and spooky-cute: a friendly haunting on an old cartographer's desk, with an ink-dark map, lively spectral lake marks, warm paper details, and one obvious action. Neer, ripples, glows, and tactile motion give the interface personality without turning serious place results into jokes. The map stays dominant. Supporting evidence remains available without competing with search.
 
 ## Layout
 
@@ -73,7 +73,7 @@ Lake edges remain soft halos. No UI treatment introduces a hard legal-looking bo
 Both families are self-hosted through npm, with no external font request.
 
 - **Manrope** via `@fontsource/manrope`: UI, body, labels, controls, buttons, and map controls. Import weights 400, 500, 600, and 700 only. Its open shapes stay clear at 13–16 px and keep the interface contemporary rather than theatrical.
-- **Cormorant Garamond** via `@fontsource/cormorant-garamond`: years, lake names, historical-map captions, and the restrained wordmark accent. Import weights 500 and 600 only. It is never used for body text or controls.
+- **Cormorant Garamond** via `@fontsource/cormorant-garamond`: the “Lakes” half of the wordmark, years, lake names, and historical-map captions. Import weights 500 and 600 only. It is never used for body text or controls.
 
 CSS families:
 
@@ -95,19 +95,23 @@ Type scale:
 
 ### Header
 
-Change the current `app__header` into a compact brand row. It will hold the wordmark, a short location/context line where needed, and the **How we know** drawer trigger. On desktop it belongs to the left rail. On phone it becomes the fixed top bar. It will not add a second prominent call to action.
+Change the current `app__header` into a compact brand row. The wordmark gives the playful haunting a clear face: “Ghost” uses bold Manrope, while “Lakes” uses Cormorant Garamond with a soft spectral-cyan glow. It will hold a short location/context line where needed and the **How we know** drawer trigger. On desktop it belongs to the left rail. On phone it becomes the fixed top bar. It will not add a second prominent call to action.
 
 ### Search
 
-Restyle `SearchBox` as the largest and clearest control. The input and submit button form one 52–56 px high search unit, with a visible label, search icon, loading treatment, and unchanged submit-only network behaviour. Focus, disabled, pending, and offline states remain explicit. Preset chips become the quiet secondary route and scroll horizontally on phone.
+Restyle `SearchBox` as the largest and clearest control. The input and submit button form one 52–56 px high search unit, with a visible label, search icon, loading treatment, and unchanged submit-only network behaviour. On submit, Neer swooshes out of the panel before the result card appears; a new submission cancels an earlier swoosh. Reduced motion skips the swoosh and renders the next final state immediately. Focus, disabled, pending, and offline states remain explicit. Preset chips become the quiet secondary route and scroll horizontally on phone.
 
 ### Result card
 
-Restructure `ResultCard` visually without changing its model. The verdict leads at 28–32 px, followed by the plain explanation. The lake name and source year use the map serif. Facts become compact rows separated by quiet rules. A small **How we know** control opens the About drawer. Neer never appears in this card. Entry motion uses transform and opacity only and is instant under reduced motion.
+Restructure `ResultCard` visually without changing its model. The verdict leads at 28–32 px, followed by the plain explanation. The lake name and source year use the map serif. Facts become compact rows separated by quiet rules. A small **How we know** control opens the About drawer. Neer never appears in this card. On entry, the card slides up with a slight overshoot, the verdict fades in word by word, and a water-ripple underline draws beneath it. When the verdict is “on,” the matching map halo surges brighter for about 600 ms and settles. Reduced motion renders the complete card, underline, words, and settled halo immediately.
 
 ### Time scrubber
 
-Change `TimeSlider` into a standalone `TimeScrubber` presentation while retaining the native range input and the existing `steps`, `position`, and `onPositionChange` contract. The current year is the hero; Today and the earliest available year are endpoint ticks. Arrow keys and Home/End remain native, and `aria-valuetext` continues to use the computed step label. The old-map opacity remains driven by the existing position logic.
+Change `TimeSlider` into a standalone `TimeScrubber` presentation while retaining the native range input and the existing `steps`, `position`, and `onPositionChange` contract. The old-map opacity follows the thumb continuously from 0 at Today to 0.85 at the historical endpoint. The serif year rolls like an odometer between the endpoint years as the thumb moves; Today and the earliest available year remain endpoint ticks. The cartographic plate carries a subtle paper-grain texture, and the old map receives a warm sepia tint without obscuring streets or lake halos. Reaching the historical endpoint makes the lake halos shimmer once. Arrow keys and Home/End remain native, and `aria-valuetext` continues to use the computed accessible label. Reduced motion updates the final year, opacity, tint, and settled halos immediately with no roll or shimmer.
+
+### Sonar ping and distance line
+
+Create a map presentation effect for each completed selection. A spectral ripple expands from the selected place, then a dotted line draws from that point to the edge of the already selected nearest lake. The line label rides with the draw and uses the existing card detail: the rounded “about N m” text when distance is the useful statement, or the existing margin-of-error text when alignment uncertainty is larger. The existing `PlaceEvaluation.nearest` result chooses the lake and distance; the presentation layer must not introduce another nearest-lake calculation or change verdict geometry. A new selection cancels and removes the previous ping and line. Reduced motion renders the final ring, complete dotted line, and label immediately.
 
 ### About drawer
 
@@ -119,7 +123,7 @@ Create a `BottomSheet` presentation wrapper for phone layouts. It owns only coll
 
 ### Neer bubble
 
-Refine `NeerMark` into a larger original water-drop ghost with a soft outline, blink, idle float, and state-specific CSS classes. `NeerStatePanel` becomes a speech bubble beside or above Neer. Reactions remain limited to welcome and system states: wave for welcome, buoy bob for loading, spin-and-shrug for no results, reduced opacity for offline, and edge peek for not traced yet. The existing state copy and next actions remain unchanged. Every reaction becomes static under reduced motion.
+Refine `NeerMark` into a larger original water-drop ghost with a soft outline, blink, idle float, and state-specific CSS classes. `NeerStatePanel` becomes a speech bubble beside or above Neer. Reactions remain limited to welcome and system states: wave for welcome, buoy bob for loading, spin-and-shrug for no results, reduced opacity for offline, and edge peek for not traced yet. On search submit, Neer swooshes toward the map and leaves the panel before the serious result card arrives. The existing state copy and next actions remain unchanged. Every reaction and the swoosh become static final states under reduced motion.
 
 ### Intro
 
@@ -139,15 +143,17 @@ The intro is a presentation layer above the live map. It will not duplicate map 
 ## Build order
 
 1. **Foundation:** add the two `@fontsource` packages and `motion`; update theme tokens, contrast pairs, font imports, spacing, focus treatment, and the full-viewport shell. Verify colour contrast and reduced-motion defaults before component work.
-2. **Desktop frame and header:** extract the header, establish the 380 px left rail, preserve map/control stacking, and add the closed About trigger with no drawer content moved yet.
-3. **Search and presets:** restyle the existing search contract, loading/disabled states, and desktop/phone chip rows. Confirm submit-only geocoding and keyboard order are unchanged.
-4. **Result card and Neer bubble:** implement the serious evidence hierarchy, drawer link, improved Neer mark, state bubble, and reduced-motion-safe reveal. Keep all existing models and copy sources.
-5. **Time scrubber:** move it out of the rail, preserve the native input semantics, add year/tick presentation, and keep the historical overlay connection unchanged.
-6. **About drawer:** compose proof, sources, trace guide, specs, and Kiro-log links in the accessible drawer. Remove the old open-by-default secondary sections from the primary rail.
-7. **Phone bottom sheet:** add collapsed/expanded states, keyboard-operable handle, horizontal presets, dynamic map padding, and scrubber positioning. Verify at 360 px before adding more motion.
-8. **Summoning intro:** add the computed-count first-visit sequence, skip paths, interruption, and complete reduced-motion bypass.
-9. **Map presentation polish:** tune selected-place ring, soft lake halos, historical raster treatment, vignette, captions, and map-label typography without changing geometry or data behaviour.
-10. **Validation and cleanup:** run lint, the complete Vitest suite, production build, contrast checks, static accessibility tests, and visual checks at 360 px, 600 px, 1080p, and 1440 px. Update tests only where old structure, class names, or markup are asserted; do not change tests of copy, verdicts, data, search behaviour, or accessibility outcomes.
+2. **Desktop rail, header, wordmark, and search:** establish the 380 px left rail; build the characterful split-font wordmark; restyle the existing search contract and desktop presets; preserve map/control stacking and submit-only geocoding.
+3. **About drawer:** build the accessible drawer and move proof, sources, Trace your city, specs, and Kiro-log links into it. Secondary evidence leaves the primary rail and the drawer stays closed by default.
+4. **Result card and verdict reveal:** implement the serious evidence hierarchy, word-by-word verdict reveal, ripple underline, overshooting card entry, About link, and the 600 ms “on” halo surge. Keep all existing models and plain copy sources.
+5. **Time scrubber:** move it out of the rail; preserve native range semantics; add continuous 0–0.85 overlay opacity, interpolated odometer year, endpoint ticks, paper grain, old-map sepia, and the one-time historical-end shimmer.
+6. **Sonar ping and distance line:** add the cancellable selected-place ripple, animated dotted line to the existing nearest-lake result, and the existing distance or margin-of-error label. Do not create a second nearest-lake or verdict calculation.
+7. **Summoning intro:** add the computed-count first-visit sequence, mist and sequential reveal, skip paths, interruption, and complete reduced-motion bypass.
+8. **Neer bubble and reactions:** add the improved Neer mark, speech bubble, welcome/loading/error/offline/not-traced reactions, and search-submit swoosh. After this step, stop for browser review before building the phone sheet.
+9. **Phone bottom sheet:** after approval, add collapsed/expanded states, keyboard-operable handle, horizontal presets, dynamic map padding, and scrubber positioning. Verify at 360 px before adding more motion.
+10. **Map polish and validation:** tune selected-place ring, soft lake halos, vignette, captions, and map-label typography without changing geometry or data behaviour; then run lint, the complete Vitest suite, production build, contrast checks, static accessibility tests, and visual checks at 360 px, 600 px, 1080p, and 1440 px.
+
+Each build step receives its own commit and Kiro-log row. Every animated component receives a reduced-motion example test that checks its complete final state appears immediately. Tests may change only where old structure, class names, or markup are asserted; tests of copy, verdicts, data, search behaviour, and accessibility outcomes remain unchanged.
 
 ## Acceptance checks for implementation
 
