@@ -81,7 +81,8 @@ const evaluationArb = fc
 function cardStrings(model: ResultCardModel | null): string[] {
   if (!model) return []
   const out = [model.label]
-  if (model.distanceText) out.push(model.distanceText)
+  if (model.detailText) out.push(model.detailText)
+  if (model.alignmentNote) out.push(model.alignmentNote)
   if (model.lake) {
     out.push(model.lake.name, model.lake.sourceMapTitle, String(model.lake.sourceYear))
     out.push(model.lake.confidenceText, model.lake.todayText)

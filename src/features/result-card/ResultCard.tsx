@@ -9,15 +9,14 @@ export interface ResultCardProps {
 }
 
 export function ResultCard({ model }: ResultCardProps) {
-  const { label, distanceText, lake } = model
+  const { label, detailText, alignmentNote, lake } = model
   return (
     <section className="result-card" aria-live="polite" aria-labelledby="result-card-verdict">
       <h2 id="result-card-verdict" className="result-card__verdict">
         {label}
       </h2>
-      {distanceText && (
-        <p className="result-card__distance">{distanceText} from the edge of the nearest traced lake</p>
-      )}
+      {detailText && <p className="result-card__distance">{detailText}</p>}
+      {alignmentNote && <p className="result-card__alignment">{alignmentNote}</p>}
       {lake && (
         <dl className="result-card__facts">
           <div>

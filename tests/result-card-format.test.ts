@@ -3,7 +3,7 @@
 // and the "about N m" text come from the same code the app uses.
 import type { Polygon } from 'geojson'
 import { describe, expect, it } from 'vitest'
-import type { OldMapOverlay } from '../src/cities/types.ts'
+import type { OldMapOverlay, OverlayResult } from '../src/cities/types.ts'
 import type { CityLake } from '../src/lib/data.ts'
 import { evaluatePlace } from '../src/lib/evaluate.ts'
 import {
@@ -54,6 +54,20 @@ const oldMaps: OldMapOverlay[] = [
   },
 ]
 
+const overlays: OverlayResult[] = [
+  {
+    id: 'blr-1914',
+    available: true,
+    image: 'data/bangalore/oldmap.jpg',
+    coordinates: [
+      [77.58, 12.99],
+      [77.62, 12.99],
+      [77.62, 12.95],
+      [77.58, 12.95],
+    ],
+    alignmentRmsM: 66,
+  },
+]
 const coverage = [{ geometry: square(77.6, 12.97, 0.02) }]
 const bbox = [77.45, 12.83, 77.79, 13.15] as const
 
@@ -64,7 +78,7 @@ const NOT_TRACED: readonly [number, number] = [77.7, 12.97] // inside the bbox, 
 
 function card(point: readonly [number, number], lake: Partial<CityLake> = {}, maps = oldMaps) {
   const evaluation = evaluatePlace(point, { lakes: [{ ...baseLake, ...lake }], coverage, bbox })
-  return formatResultCard(evaluation, maps)
+  return formatResultCard(evaluation, maps, overlays)
 }
 
 describe('formatResultCard: confidence and present-day phrases', () => {
@@ -117,24 +131,30 @@ describe('formatResultCard: lake name and source', () => {
   })
 })
 
-describe('formatResultCard: verdict label and distance', () => {
-  it('"on" carries the label and no distance', () => {
+describe('formatResultCard: verdict detail and honest precision', () => {
+  it('uses the map margin of error for a point on the traced bed', () => {
     const model = card(ON)
     expect(model?.label).toBe('On a former lake bed')
-    expect(model?.distanceText).toBeNull()
+    expect(model?.detailText).toBe("within the old map's margin of error of Test Tank")
+    expect(model?.alignmentNote).toBe(
+      'The 1914 map may be off by about 66 m, so treat this as approximate.',
+    )
   })
 
-  it('"near" carries "about N m" rounded to 10 m', () => {
+  it('uses the map margin of error when a positive distance is less than the alignment error', () => {
     const model = card(NEAR)
     expect(model?.label).toBe('Near a former lake bed')
-    expect(model?.distanceText).toMatch(/^about \d*0 m$/)
-    expect(model?.distanceText).toBe('about 50 m')
+    expect(model?.detailText).toBe("within the old map's margin of error of Test Tank")
+    expect(model?.detailText).not.toContain('about 50 m')
   })
 
-  it('"not-near" carries "about N m" rounded to 10 m', () => {
+  it('uses the rounded distance when it exceeds the alignment error', () => {
     const model = card(NOT_NEAR)
     expect(model?.label).toBe('Not near a traced former lake')
-    expect(model?.distanceText).toMatch(/^about \d*0 m$/)
+    expect(model?.detailText).toMatch(/^about \d*0 m from the edge/)
+    expect(model?.alignmentNote).toBe(
+      'The 1914 map may be off by about 66 m, so treat this as approximate.',
+    )
   })
 
   it('"not-traced" returns null (the not-traced-yet state shows instead)', () => {
@@ -145,7 +165,8 @@ describe('formatResultCard: verdict label and distance', () => {
     const evaluation = evaluatePlace<CityLake>(NEAR, { lakes: [], coverage, bbox })
     expect(formatResultCard(evaluation, oldMaps)).toEqual({
       label: 'Not near a traced former lake',
-      distanceText: null,
+      detailText: null,
+      alignmentNote: null,
       lake: null,
     })
   })

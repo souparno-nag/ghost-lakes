@@ -79,7 +79,10 @@ function App() {
     evaluation,
   })
 
-  const card = panel.kind === 'card' && evaluation && city ? formatResultCard(evaluation, city.config.oldMaps) : null
+  const card =
+    panel.kind === 'card' && evaluation && city
+      ? formatResultCard(evaluation, city.config.oldMaps, city.overlays)
+      : null
   // Until overlays.json has loaded the Earliest_Available_Overlay is unknown, so the loading copy
   // gets null and reads "Summoning the old map…" rather than a year the data may not back.
   const stateView =
