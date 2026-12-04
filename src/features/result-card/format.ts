@@ -47,6 +47,17 @@ export interface ResultCardModel {
   /** The nearest traced lake, or null when the city has no traced lakes at all. */
   lake: ResultCardLake | null
 }
+
+/** Short map-only companion to the full card text. The card remains the accessible explanation. */
+export function mapDistanceLabel(
+  card: ResultCardModel | null,
+  distanceText: string | null,
+): string | null {
+  if (!card?.lake || !card.detailText) return null
+  const shortDetail =
+    distanceText && card.detailText.startsWith(distanceText) ? distanceText : 'within margin'
+  return `${card.lake.name} · ${shortDetail}`
+}
 export function sourceMapText(title: string, year: number): string {
   return title.includes(String(year)) ? title : `${title} (${year})`
 }

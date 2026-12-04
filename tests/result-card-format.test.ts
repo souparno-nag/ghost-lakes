@@ -12,6 +12,7 @@ import {
   UNKNOWN_SOURCE_MAP_TITLE,
   UNNAMED_LAKE,
   formatResultCard,
+  mapDistanceLabel,
 } from '../src/features/result-card/format.ts'
 
 const square = (lng: number, lat: number, half: number): Polygon => ({
@@ -172,5 +173,19 @@ describe('formatResultCard: verdict detail and honest precision', () => {
       alignmentNote: null,
       lake: null,
     })
+  })
+})
+
+describe('mapDistanceLabel', () => {
+  it('uses the lake name with a short margin label', () => {
+    const model = card(NEAR)
+    const distanceText = evaluatePlace(NEAR, { lakes: [baseLake], coverage, bbox }).verdict.distanceText
+    expect(mapDistanceLabel(model, distanceText)).toBe('Test Tank · within margin')
+  })
+
+  it('uses the lake name with only the rounded distance', () => {
+    const model = card(NOT_NEAR)
+    const distanceText = evaluatePlace(NOT_NEAR, { lakes: [baseLake], coverage, bbox }).verdict.distanceText
+    expect(mapDistanceLabel(model, distanceText)).toBe(`Test Tank · ${distanceText}`)
   })
 })

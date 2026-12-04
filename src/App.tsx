@@ -9,7 +9,7 @@ import { systemState } from './content/states.ts'
 import { AboutDrawer } from './features/about/AboutDrawer.tsx'
 import { ResultCard } from './features/result-card/ResultCard.tsx'
 import { AboutTrigger, AppHeader } from './features/header/AppHeader.tsx'
-import { formatResultCard } from './features/result-card/format.ts'
+import { formatResultCard, mapDistanceLabel } from './features/result-card/format.ts'
 import { proofModel } from './features/proof/proof.ts'
 import { PresetChips, type Preset } from './features/search/PresetChips.tsx'
 import { SearchBox } from './features/search/SearchBox.tsx'
@@ -134,10 +134,7 @@ function App() {
     panel.kind === 'card' && evaluation && city
       ? formatResultCard(evaluation, city.config.oldMaps, city.overlays)
       : null
-  const selectionLabel =
-    evaluation?.verdict.distanceText && card?.detailText?.startsWith(evaluation.verdict.distanceText)
-      ? evaluation.verdict.distanceText
-      : (card?.detailText ?? null)
+  const selectionLabel = mapDistanceLabel(card, evaluation?.verdict.distanceText ?? null)
   const selectionEffect = useMemo(
     () =>
       selected && evaluation?.nearest
