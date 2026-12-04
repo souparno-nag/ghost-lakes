@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { SummoningIntro } from '../src/features/intro/SummoningIntro.tsx'
 import {
   INTRO_STORAGE_KEY,
+  introForced,
   introWasSeen,
   rememberIntro,
   type IntroStorage,
@@ -44,6 +45,12 @@ describe('SummoningIntro', () => {
       }),
     )
     expect(html).toBe('')
+  })
+
+  it('forces a replay only for the explicit intro=1 query', () => {
+    expect(introForced('?intro=1')).toBe(true)
+    expect(introForced('?intro=0')).toBe(false)
+    expect(introForced('?other=1')).toBe(false)
   })
 
   it('remembers a completed first visit without storing a search or address', () => {

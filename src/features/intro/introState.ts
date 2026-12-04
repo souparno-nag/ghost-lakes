@@ -13,6 +13,18 @@ export function browserIntroStorage(): IntroStorage | null {
   }
 }
 
+export function introForced(search: string): boolean {
+  return new URLSearchParams(search).get('intro') === '1'
+}
+
+export function browserIntroForced(): boolean {
+  try {
+    return typeof window !== 'undefined' && introForced(window.location.search)
+  } catch {
+    return false
+  }
+}
+
 export function introWasSeen(storage: IntroStorage | null): boolean {
   if (!storage) return true
   try {

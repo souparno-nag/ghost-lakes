@@ -17,7 +17,12 @@ import { sourceCredits } from './features/sources/sources.ts'
 import { NeerStatePanel } from './features/states/NeerStatePanel.tsx'
 import { TimeSlider } from './features/time-slider/TimeSlider.tsx'
 import { SummoningIntro } from './features/intro/SummoningIntro.tsx'
-import { browserIntroStorage, introWasSeen, rememberIntro } from './features/intro/introState.ts'
+import {
+  browserIntroForced,
+  browserIntroStorage,
+  introWasSeen,
+  rememberIntro,
+} from './features/intro/introState.ts'
 import { earliestAvailableOverlayYear, sliderSteps } from './features/time-slider/steps.ts'
 import { evaluatePlace } from './lib/evaluate.ts'
 import type { LngLat } from './lib/geo.ts'
@@ -42,7 +47,9 @@ function App() {
   const [bottomSheetHeight, setBottomSheetHeight] = useState(0)
   const [desktopRailPadding, setDesktopRailPadding] = useState(0)
   const [aboutOpen, setAboutOpen] = useState(false)
-  const [introDismissed, setIntroDismissed] = useState(() => introWasSeen(browserIntroStorage()))
+  const [introDismissed, setIntroDismissed] = useState(
+    () => !browserIntroForced() && introWasSeen(browserIntroStorage()),
+  )
   const dismissIntro = useCallback(() => {
     rememberIntro(browserIntroStorage())
     setIntroDismissed(true)
