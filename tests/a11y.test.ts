@@ -184,6 +184,7 @@ function controllerWith(reducedMotion: boolean) {
     isMoving: () => false,
     flyTo: (t) => log.flyTo.push(t),
     jumpTo: (t) => log.jumpTo.push(t),
+    fitBounds: noop,
     setMarker: noop,
     setOldMapImage: (_image, fadeMs) => log.fadeMs.push(fadeMs),
     setHalos: noop,

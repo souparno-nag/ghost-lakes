@@ -5,6 +5,7 @@
 import { useEffect, useEffectEvent, useRef } from 'react'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { CityConfig, OverlayResult } from '../cities/types.ts'
+import type { CityCoverage } from '../lib/data.ts'
 import type { LngLat } from '../lib/geo.ts'
 import type { HaloBands } from './layers.ts'
 import { createMaplibreMap } from './maplibreAdapter.ts'
@@ -26,6 +27,8 @@ export interface ShownOldMap {
 
 export interface MapViewProps {
   config: CityConfig
+  /** Traced map coverage; the initial camera fits this extent when data becomes ready. */
+  coverage?: readonly CityCoverage[] | null
   selected: SelectedPlace | null
   /** The selected Time_Slider step's old map, or `null` for today. */
   oldMap?: ShownOldMap | null
@@ -50,6 +53,7 @@ function prefersReducedMotion(): boolean {
 
 export function MapView({
   config,
+  coverage = null,
   selected,
   oldMap = null,
   halos = null,
@@ -77,6 +81,10 @@ export function MapView({
       controllerRef.current = null
     }
   }, [config, createMap])
+
+  useEffect(() => {
+    if (coverage) controllerRef.current?.fitCoverage(coverage)
+  }, [coverage, config, createMap])
 
   useEffect(() => {
     controllerRef.current?.showPlace(selected)

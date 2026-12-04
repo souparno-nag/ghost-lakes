@@ -15,7 +15,10 @@ import {
   PLACE_ZOOM,
   cameraTargetFor,
   clickSelection,
+  COVERAGE_FIT_PADDING_PX,
+  coverageBounds,
   createMapController,
+  type CoverageBounds,
   HALO_EMPHASIS_MS,
   type CameraTarget,
   type HaloSource,
@@ -35,7 +38,7 @@ import {
   type FillLayerSpecification,
   type FillOpacity,
 } from '../src/map/layers.ts'
-import type { CityLake } from '../src/lib/data.ts'
+import type { CityCoverage, CityLake } from '../src/lib/data.ts'
 import { evaluatePlace } from '../src/lib/evaluate.ts'
 import { darkStyleTransform } from '../src/map/style.ts'
 
@@ -50,6 +53,7 @@ interface MockMap extends MapLike {
   created: MapCreateOptions | null
   flyCalls: CameraTarget[]
   jumpCalls: CameraTarget[]
+  fitBoundsCalls: { bounds: CoverageBounds; padding: number }[]
   markers: (LngLat | null)[]
   oldMapCalls: { image: OldMapImage | null; fadeMs: number }[]
   haloCalls: { sources: readonly HaloSource[]; layers: readonly FillLayerSpecification[] }[]
@@ -66,6 +70,7 @@ function mockMap(): MockMap {
     created: null,
     flyCalls: [],
     jumpCalls: [],
+    fitBoundsCalls: [],
     markers: [],
     oldMapCalls: [],
     haloCalls: [],
@@ -83,6 +88,7 @@ function mockMap(): MockMap {
     isMoving: () => map.moving,
     flyTo: (target) => map.flyCalls.push(target),
     jumpTo: (target) => map.jumpCalls.push(target),
+    fitBounds: (bounds, padding) => map.fitBoundsCalls.push({ bounds, padding }),
     setMarker: (lngLat) => map.markers.push(lngLat),
     setOldMapImage: (image, fadeMs) => map.oldMapCalls.push({ image, fadeMs }),
     setHalos: (sources, layers) => map.haloCalls.push({ sources, layers }),
@@ -118,6 +124,24 @@ function setup(reducedMotion = false) {
 }
 
 const majestic = config.presets[0]!
+const tracedCoverage: CityCoverage[] = [
+  {
+    sourceMap: 'blr-1914',
+    sourceYear: 1914,
+    geometry: {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [77.56, 12.95],
+          [77.63, 12.95],
+          [77.63, 13.01],
+          [77.56, 13.01],
+          [77.56, 12.95],
+        ],
+      ],
+    },
+  },
+]
 
 describe('initial camera (1.1, 1.4)', () => {
   it('creates the map at the City_Config centre and zoom with the dark liberty style', () => {
@@ -136,6 +160,29 @@ describe('initial camera (1.1, 1.4)', () => {
     expect(map.flyCalls).toEqual([])
     expect(map.jumpCalls).toEqual([])
     expect(map.markers).toEqual([])
+  })
+  it('fits the loaded traced coverage instead of leaving the camera at the city centre', () => {
+    const { map, controller } = setup()
+    expect(coverageBounds(tracedCoverage)).toEqual([
+      [77.56, 12.95],
+      [77.63, 13.01],
+    ])
+    controller.fitCoverage(tracedCoverage)
+    expect(map.fitBoundsCalls).toEqual([
+      {
+        bounds: [
+          [77.56, 12.95],
+          [77.63, 13.01],
+        ],
+        padding: COVERAGE_FIT_PADDING_PX,
+      },
+    ])
+  })
+
+  it('does not fit bounds when no coverage polygons loaded', () => {
+    const { map, controller } = setup()
+    controller.fitCoverage([])
+    expect(map.fitBoundsCalls).toEqual([])
   })
 })
 

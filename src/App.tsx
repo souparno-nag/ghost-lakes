@@ -135,6 +135,7 @@ function App() {
       </aside>
       <MapView
         config={config}
+        coverage={city?.coverage ?? null}
         selected={selected}
         oldMap={oldMap}
         halos={halos}

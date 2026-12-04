@@ -7,7 +7,10 @@
 // (task 9.3) and the lake halo layers (task 10.3, Requirements 6.1, 6.4) add methods to
 // `MapLike` and the controller.
 // All positions are [lng, lat] (GeoJSON order).
+import { bbox } from '@turf/turf'
+import type { FeatureCollection, MultiPolygon, Polygon } from 'geojson'
 import type { CityConfig, OverlayResult } from '../cities/types.ts'
+import type { CityCoverage } from '../lib/data.ts'
 import type { LngLat } from '../lib/geo.ts'
 import {
   HALO_BAND_ORDER,
@@ -57,6 +60,11 @@ export interface CameraTarget {
   zoom: number
 }
 
+/** Coverage extent as southwest and northeast [lng, lat] corners. */
+export type CoverageBounds = readonly [LngLat, LngLat]
+/** Padding around the traced coverage when it becomes available. */
+export const COVERAGE_FIT_PADDING_PX = 40
+
 /** The slice of a MapLibre map the controller uses. Implemented by `adaptMaplibreMap`. */
 export interface MapLike {
   /** Subscribes to clicks; returns an unsubscribe function. */
@@ -67,6 +75,8 @@ export interface MapLike {
   flyTo(target: CameraTarget): void
   /** Instant camera move, used when reduced motion is preferred. */
   jumpTo(target: CameraTarget): void
+  /** Fits all traced coverage in view after the coverage data loads. */
+  fitBounds(bounds: CoverageBounds, padding: number): void
   /** Shows the Selected_Place marker at `lngLat`, or removes it when `null`. */
   setMarker(lngLat: LngLat | null): void
   /**
@@ -164,6 +174,25 @@ export function mapCreateOptions(container: HTMLElement, config: CityConfig): Ma
   }
 }
 
+/** Pure: bounds containing every traced coverage polygon, or null when none are available. */
+export function coverageBounds(coverage: readonly CityCoverage[]): CoverageBounds | null {
+  if (coverage.length === 0) return null
+  const collection: FeatureCollection<Polygon | MultiPolygon> = {
+    type: 'FeatureCollection',
+    features: coverage.map((item) => ({
+      type: 'Feature',
+      properties: {},
+      geometry: item.geometry,
+    })),
+  }
+  const [west, south, east, north] = bbox(collection)
+  if ([west, south, east, north].some((value) => !Number.isFinite(value))) return null
+  return [
+    [west, south],
+    [east, north],
+  ]
+}
+
 /**
  * Pure: the position a click selects, or `null` when the click must be ignored. Clicks on a
  * control, or that arrive while the map is moving (the tail of a drag, pan or zoom gesture),
@@ -190,6 +219,8 @@ export interface MapControllerOptions {
 }
 
 export interface MapController {
+  /** Fits the initial map view to all traced coverage polygons. */
+  fitCoverage(coverage: readonly CityCoverage[]): void
   /** Places (or clears) the marker and moves the camera for search and preset selections. */
   showPlace(place: SelectedPlace | null): void
   /** Fades the old-map image of a Time_Slider step in, or out for the today step (`null`). */
@@ -219,6 +250,10 @@ export function createMapController(
   })
 
   return {
+    fitCoverage(coverage) {
+      const bounds = coverageBounds(coverage)
+      if (bounds) map.fitBounds(bounds, COVERAGE_FIT_PADDING_PX)
+    },
     showPlace(place) {
       map.setMarker(place ? [place.lngLat[0], place.lngLat[1]] : null)
       if (!place) return

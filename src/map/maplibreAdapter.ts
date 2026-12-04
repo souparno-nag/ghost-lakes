@@ -1,6 +1,7 @@
 // The real MapLibre GL JS map behind the `MapLike` interface used by `mapController.ts`.
 // This is the only module that imports `maplibre-gl`; tests inject a mock `MapFactory` instead.
 import * as maplibregl from 'maplibre-gl'
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { THEME } from '../styles/theme.ts'
 import type { LngLat } from '../lib/geo.ts'
 import type { FillLayerSpecification, FillOpacity } from './layers.ts'
@@ -8,6 +9,9 @@ import type { HaloSource, MapCreateOptions, MapFactory, MapLike, OldMapImage } f
 
 const OLD_MAP_SOURCE_ID = 'ghost-old-map'
 const OLD_MAP_LAYER_ID = 'ghost-old-map-raster'
+// MapLibre 6 resolves its worker beside the library module. Vite combines that module into the
+// app chunk, so point MapLibre at an emitted worker asset in both development and production.
+maplibregl.setWorkerUrl(maplibreWorkerUrl)
 
 function toTuple(lngLat: LngLat): [number, number] {
   return [lngLat[0], lngLat[1]]
@@ -53,6 +57,9 @@ export function adaptMaplibreMap(map: maplibregl.Map): MapLike {
     },
     jumpTo: (target) => {
       map.jumpTo({ center: toTuple(target.center), zoom: target.zoom })
+    },
+    fitBounds: (bounds, padding) => {
+      map.fitBounds([toTuple(bounds[0]), toTuple(bounds[1])], { padding, duration: 0 })
     },
     setMarker(lngLat) {
       if (!lngLat) {
