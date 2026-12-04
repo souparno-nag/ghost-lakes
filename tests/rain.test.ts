@@ -118,16 +118,23 @@ describe('forecast request and demo mode', () => {
 })
 
 describe('rain strip copy', () => {
-  it('shows the demo label, totals, categories and both forecast links', async () => {
+  it('shows the demo label, totals, categories and heavy-rain note', async () => {
     const forecast = await loadRainForecast([77.6, 12.97], { demo: true, now: demoNow })
     const html = renderToStaticMarkup(createElement(RainStrip, { forecast }))
     expect(html).toContain(RAIN_COPY.demoLabel)
     expect(html).toContain('12 mm')
     expect(html).toContain('48 mm')
     expect(html).toContain('92 mm')
-    expect(html).toContain(RAIN_COPY.sourceLabel)
-    expect(html).toContain(RAIN_COPY.officialUrl)
     expect(html).toContain(RAIN_COPY.heavyNote)
+  })
+
+  it('replaces the Open-Meteo line in demo mode and keeps the official IMD link', async () => {
+    const forecast = await loadRainForecast([77.6, 12.97], { demo: true, now: demoNow })
+    const html = renderToStaticMarkup(createElement(RainStrip, { forecast }))
+    expect(html).toContain(RAIN_COPY.demoSourceLabel)
+    expect(html).not.toContain(RAIN_COPY.sourceLabel)
+    expect(html).toContain(RAIN_COPY.officialLabel)
+    expect(html).toContain(RAIN_COPY.officialUrl)
   })
 
   it('shows the required error line and keeps the official forecast link available', () => {

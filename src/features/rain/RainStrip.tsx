@@ -43,9 +43,13 @@ export function RainStrip({ forecast }: RainStripProps) {
           </ul>
           {heavy && <p className="rain-strip__note">{RAIN_COPY.heavyNote}</p>}
           <p className="rain-strip__sources">
-            <a href={RAIN_COPY.sourceUrl} {...externalLinkProps}>
-              {RAIN_COPY.sourceLabel}
-            </a>
+            {forecast.simulated ? (
+              <span>{RAIN_COPY.demoSourceLabel}</span>
+            ) : (
+              <a href={RAIN_COPY.sourceUrl} {...externalLinkProps}>
+                {RAIN_COPY.sourceLabel}
+              </a>
+            )}
             <a href={RAIN_COPY.officialUrl} {...externalLinkProps}>
               {RAIN_COPY.officialLabel}
             </a>

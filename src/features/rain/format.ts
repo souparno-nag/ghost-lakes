@@ -6,6 +6,7 @@ export const RAIN_COPY = {
   error: "The weather spirits aren't answering right now.",
   sourceLabel: 'Forecast: Open-Meteo',
   sourceUrl: 'https://open-meteo.com',
+  demoSourceLabel: 'Simulated forecast for this demo',
   officialLabel: 'Official IMD forecast',
   officialUrl: 'https://mausam.imd.gov.in',
   demoLabel: 'Demo: simulated forecast, not real data',
