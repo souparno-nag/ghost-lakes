@@ -2,9 +2,12 @@
    `applyTheme` from `src/styles/theme.ts`, the single home of the palette and its contrast pairs.
    No colour literal belongs in a stylesheet. */
 :root {
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-ui: 'Manrope', system-ui, sans-serif;
+  --font-map: 'Cormorant Garamond', Georgia, serif;
+  /* Backward-compatible alias used by MapLibre control styles. */
+  --sans: var(--font-ui);
 
-  font: 16px/1.45 var(--sans);
+  font: 400 16px/1.5 var(--font-ui);
   /* Dark UA defaults (canvas, form controls) even before the theme variables are applied. */
   color-scheme: dark;
   color: var(--text);
@@ -22,8 +25,29 @@
 html,
 body,
 #root {
+  width: 100%;
   height: 100%;
   margin: 0;
+  overflow: hidden;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button,
+a,
+input,
+summary {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  color: var(--on-accent);
+  background: var(--accent);
 }
 
 /* Visible focus on every keyboard-focusable control (Requirement 12.1). */

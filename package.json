@@ -13,8 +13,11 @@
     "data:check": "tsx scripts/data-check.ts"
   },
   "dependencies": {
+    "@fontsource/cormorant-garamond": "^5.3.0",
+    "@fontsource/manrope": "^5.3.0",
     "@turf/turf": "^7.4.0",
     "maplibre-gl": "^6.20.0",
+    "motion": "^14.14.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sharp": "^0.35.6"

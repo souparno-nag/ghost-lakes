@@ -8,30 +8,38 @@
 /** UI colour tokens, all opaque `#rrggbb` so contrast is exact. */
 export const THEME = {
   /** Page background behind the map. */
-  bg: '#0b0f17',
-  /** Panels, the old-map caption and the MapLibre attribution: opaque, so map content never lowers text contrast. */
-  panel: '#0d131e',
-  /** Text inputs. */
-  field: '#111827',
-  /** Disabled button fill. */
-  disabled: '#1f2937',
+  bg: '#061018',
+  /** Main floating surfaces. Opaque, so the map never lowers text contrast. */
+  panel: '#0b1821',
+  /** Raised controls and hover surfaces. */
+  panelRaised: '#10232d',
+  /** Text inputs and recessed tracks. */
+  field: '#0c1d27',
+  /** Disabled control fill. */
+  disabled: '#20313a',
   /** Decorative dividers between panel sections (not a control boundary). */
-  divider: '#243042',
+  divider: '#264653',
   /** Boundary of a text input against the panel (WCAG 1.4.11 non-text contrast). */
-  controlBorder: '#7a8aa3',
-  text: '#d7dee8',
-  textMuted: '#a3b0c2',
-  textStrong: '#f4f7fb',
-  /** Links, primary buttons, chip borders, slider. */
-  accent: '#5fd4d0',
+  controlBorder: '#6f98a3',
+  text: '#d8e8e8',
+  textMuted: '#9cb4b8',
+  textStrong: '#f2faf7',
+  /** Links, primary buttons, ghost lakes and slider. */
+  accent: '#63e6d6',
+  /** Bright spectral highlight for focus and selected effects. */
+  spectralBright: '#a4fff1',
   /** Text on an accent-filled button. */
-  onAccent: '#0b0f17',
+  onAccent: '#06201d',
   /** Focus ring. */
-  focus: '#9ff0ec',
+  focus: '#a4fff1',
+  /** Historical-map type and paper details. */
+  sepia: '#d8b77a',
+  /** Quiet accent for a not-near verdict. */
+  verdictMuted: '#8da4af',
   /** Selected_Place marker on the map. */
-  marker: '#7ee8e0',
+  marker: '#a4fff1',
   /** Decorative map-edge vignette. */
-  mapVignette: '#050912',
+  mapVignette: '#02080d',
 } as const
 
 export type ThemeToken = keyof typeof THEME
@@ -54,6 +62,8 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   { fg: 'textMuted', bg: 'panel', min: AA_TEXT, use: 'labels and fact headings' },
   { fg: 'textStrong', bg: 'panel', min: AA_TEXT, use: 'verdict, headings, chip text, old-map caption' },
   { fg: 'accent', bg: 'panel', min: AA_TEXT, use: 'links in panels and the caption' },
+  { fg: 'sepia', bg: 'panel', min: AA_TEXT, use: 'historical year and map captions' },
+  { fg: 'verdictMuted', bg: 'panel', min: AA_TEXT, use: 'not-near verdict accent' },
   { fg: 'textStrong', bg: 'field', min: AA_TEXT, use: 'search input text' },
   { fg: 'onAccent', bg: 'accent', min: AA_TEXT, use: 'Search and Retry button text' },
   { fg: 'textMuted', bg: 'disabled', min: AA_TEXT, use: 'disabled Search button text' },
